@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>沖繩自駕 4 天 3 夜專屬互動地圖小冊</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .active-tab { color: #0284c7 !important; font-weight: 700; }
+    .active-tab svg { stroke: #0284c7 !important; fill: rgba(56, 189, 248, 0.2); }
+    .page-content { display: none; animation: fadeIn 0.25s ease-in-out forwards; }
+    .page-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .custom-marker { background: #0284c7; border: 2px solid white; border-radius: 50%; color: white; font-weight: bold; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.4); }
+    .leaflet-popup-content-value { font-size: 12px; font-weight: bold; }
+    #bottom-nav { overflow-x: auto; scrollbar-width: none; }
+    #bottom-nav::-webkit-scrollbar { display: none; }
+    #bottom-nav button { flex: 0 0 auto; min-width: 46px; }
+    .exp-pill.active { background-color: #059669 !important; color: #fff !important; border-color: #059669 !important; }
+    .stop-title.line-through { text-decoration: line-through; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased bg-slate-100 flex justify-center">
+
+  <div class="w-full max-w-md bg-slate-50 min-h-screen flex flex-col relative pb-24 shadow-2xl">
+
+    <!-- 頂部導航列 -->
+    <header class="bg-gradient-to-r from-sky-400 via-teal-400 to-sky-500 text-white p-4 sticky top-0 z-40 shadow-md">
+      <div class="flex justify-between items-center">
+        <div>
+          <h1 class="font-black text-xl tracking-wider flex items-center space-x-1">
+            <span>OKINAWA MAPS</span>
+            <span class="text-[10px] bg-white text-teal-600 font-extrabold px-1.5 py-0.5 rounded ml-1">實景地圖版</span>
+          </h1>
+          <p class="text-xs text-sky-50 opacity-90 mt-0.5">8/28 (四) - 8/31 (日) · 4天3夜自駕攻略</p>
+        </div>
+        <div class="text-right">
+          <span class="text-xs bg-teal-600/30 border border-teal-100/30 px-2.5 py-1 rounded-full text-white inline-block">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1 animate-pulse"></span>
+            GPS 實時同步
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-6 left-1/2 transform -translate-x-1/2 bg-sky-600 text-white px-5 py-3 rounded-full shadow-xl z-50 flex items-center space-x-2 text-sm font-semibold opacity-0 pointer-events-none transition-all duration-300">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+      <span id="toast-text">複製成功</span>
+    </div>
+
+    <main class="flex-grow p-4 space-y-4">
+
+      <!-- ================= 01. 行前資訊 ================= -->
+      <div id="page-before" class="page-content active">
+        <div class="bg-gradient-to-br from-sky-500 to-teal-500 text-white p-5 rounded-2xl shadow-md relative overflow-hidden mb-4">
+          <span class="text-[10px] uppercase bg-white/20 text-white tracking-widest font-bold px-2 py-1 rounded">BEFORE YOU GO</span>
+          <h2 class="text-2xl font-bold mt-2">行前資訊 & 準備清單</h2>
+          <p class="text-xs text-sky-100 mt-1">出發前請確認帶齊所有重要自駕證件！</p>
+        </div>
+
+        <!-- 證件清單 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center mb-3">
+            <svg class="w-5 h-5 text-teal-500 mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+            自駕出發必帶證件 Check!
+          </h3>
+          <div class="space-y-3">
+            <label class="flex items-start space-x-3 cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <input type="checkbox" class="persist-check w-4 h-4 text-teal-600 border-slate-300 rounded focus:ring-teal-500 mt-0.5" data-key="doc-license">
+              <div>
+                <p class="text-sm font-medium text-slate-700">台灣駕照【正本】</p>
+                <p class="text-[11px] text-rose-500 font-semibold">⚠️ 很多人只帶譯本卻忘了帶台灣駕照正本，會無法取車！</p>
+              </div>
+            </label>
+            <label class="flex items-start space-x-3 cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <input type="checkbox" class="persist-check w-4 h-4 text-teal-600 border-slate-300 rounded focus:ring-teal-500 mt-0.5" data-key="doc-jp">
+              <div>
+                <p class="text-sm font-medium text-slate-700">日文翻譯本【正本】</p>
+                <p class="text-[11px] text-slate-400">至監理所辦理（規費NT$100），需在有效期限內。</p>
+              </div>
+            </label>
+            <label class="flex items-start space-x-3 cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <input type="checkbox" class="persist-check w-4 h-4 text-teal-600 border-slate-300 rounded focus:ring-teal-500 mt-0.5" data-key="doc-passport">
+              <div>
+                <p class="text-sm font-medium text-slate-700">護照與實體信用卡</p>
+                <p class="text-[11px] text-slate-400">取車登記、Costco 付款與日常備用。</p>
+              </div>
+            </label>
+            <label class="flex items-start space-x-3 cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <input type="checkbox" class="persist-check w-4 h-4 text-teal-600 border-slate-300 rounded focus:ring-teal-500 mt-0.5" data-key="doc-funpass">
+              <div>
+                <p class="text-sm font-medium text-slate-700">FunPASS 電子憑證 / QR</p>
+                <p class="text-[11px] text-slate-400">多個景點會用到，先截圖存手機備用。</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 航班 -->
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+            <span class="text-xs text-sky-500 font-bold flex items-center mb-1">
+              <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+              去程 8/28 (四)
+            </span>
+            <p class="text-lg font-black text-slate-700">08:00 - 10:45</p>
+            <p class="text-[10px] text-slate-400">台灣 TPE ➔ 那霸 OKA</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+            <span class="text-xs text-rose-500 font-bold flex items-center mb-1">
+              <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+              回程 8/31 (日)
+            </span>
+            <p class="text-lg font-black text-slate-700">20:55 - 21:30</p>
+            <p class="text-[10px] text-slate-400">那霸 OKA ➔ 台灣 TPE</p>
+          </div>
+        </div>
+
+        <!-- 租車與住宿 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center">
+            <svg class="w-5 h-5 text-amber-500 mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            自駕與住宿一覽
+          </h3>
+          <div class="border-l-2 border-slate-200 pl-3 space-y-2 text-xs">
+            <p class="text-slate-600">🚗 <strong class="text-slate-800">取車：</strong>8/28 (四) 約 11:00 @ 美榮橋站 租車行</p>
+            <p class="text-slate-600">🚗 <strong class="text-slate-800">還車：</strong>8/31 (日) 17:00–17:30 @ 美榮橋站（還車前加滿油）</p>
+            <p class="text-slate-600">🏨 <strong class="text-slate-800">第一晚住宿：</strong>Vessel Hotel Campana（美國村內）</p>
+            <p class="text-slate-600">🏡 <strong class="text-slate-800">第二三晚住宿：</strong>本部町 Airbnb 包棟（附免費車位）</p>
+          </div>
+        </div>
+
+        <!-- FunPASS 兌換追蹤 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center mb-1">
+            🎫 FunPASS 兌換追蹤
+          </h3>
+          <p class="text-[11px] text-slate-400 mb-3">用到就打勾，才不會白買票券！</p>
+          <div class="space-y-2.5">
+            <label class="flex items-center space-x-3 cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 border-slate-300 rounded" data-key="fp-manzamo">
+              <span class="text-sm text-slate-700">萬座毛 入場（D2）</span>
+            </label>
+            <label class="flex items-center space-x-3 cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 border-slate-300 rounded" data-key="fp-blueseal">
+              <span class="text-sm text-slate-700">Blue Seal 冰淇淋 兌換（D2）</span>
+            </label>
+            <label class="flex items-center space-x-3 cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 border-slate-300 rounded" data-key="fp-churaumi">
+              <span class="text-sm text-slate-700">美麗海水族館 5合1 套票（D3）</span>
+            </label>
+            <label class="flex items-center space-x-3 cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 border-slate-300 rounded" data-key="fp-tower">
+              <span class="text-sm text-slate-700">古宇利海洋塔（D3）</span>
+            </label>
+            <label class="flex items-center space-x-3 cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 border-slate-300 rounded" data-key="fp-gyokusendo">
+              <span class="text-sm text-slate-700">玉泉洞・沖繩世界（D4）</span>
+            </label>
+          </div>
+          <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-3">💡 部分票券需先兌換實體憑證，請依 FunPASS 官方指定地點與說明辦理。</p>
+        </div>
+      </div>
+
+      <!-- ================= 02. 行程總覽 ================= -->
+      <div id="page-outline" class="page-content">
+        <div class="bg-gradient-to-br from-teal-500 to-sky-500 text-white p-5 rounded-2xl shadow-md mb-4">
+          <span class="text-[10px] uppercase bg-white/20 text-white tracking-widest font-bold px-2 py-1 rounded">TRIP AT A GLANCE</span>
+          <h2 class="text-2xl font-bold mt-2">四天行程總覽</h2>
+          <p class="text-xs text-teal-100 mt-1">南進北宿，海線一路玩上去、再縱斷回機場</p>
+        </div>
+
+        <div class="space-y-3">
+          <div onclick="switchTab('day1')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-sky-300 cursor-pointer flex justify-between items-center transition">
+            <div class="flex items-center space-x-3">
+              <div class="bg-sky-100 text-sky-600 font-black w-10 h-10 rounded-xl flex items-center justify-center">D1</div>
+              <div>
+                <h4 class="font-bold text-slate-800 text-sm">那霸租車 ➔ 美國村</h4>
+                <p class="text-[11px] text-slate-400">國際通 ➔ 波上宮 ➔ PARCO ➔ Sunset Beach 煙火</p>
+              </div>
+            </div>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+
+          <div onclick="switchTab('day2')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-teal-300 cursor-pointer flex justify-between items-center transition">
+            <div class="flex items-center space-x-3">
+              <div class="bg-teal-100 text-teal-600 font-black w-10 h-10 rounded-xl flex items-center justify-center">D2</div>
+              <div>
+                <h4 class="font-bold text-slate-800 text-sm">青洞潛水 ➔ 北上本部町</h4>
+                <p class="text-[11px] text-slate-400">前兼久 ➔ 萬座毛 ➔ 名護採買 ➔ 阿古豬晚餐</p>
+              </div>
+            </div>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+
+          <div onclick="switchTab('day3')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-indigo-300 cursor-pointer flex justify-between items-center transition">
+            <div class="flex items-center space-x-3">
+              <div class="bg-indigo-100 text-indigo-600 font-black w-10 h-10 rounded-xl flex items-center justify-center">D3</div>
+              <div>
+                <h4 class="font-bold text-slate-800 text-sm">美麗海 ➔ 古宇利島</h4>
+                <p class="text-[11px] text-slate-400">水族館 ➔ 車海老 ➔ 海洋塔 ➔ 蝦蝦飯</p>
+              </div>
+            </div>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+
+          <div onclick="switchTab('day4')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-rose-300 cursor-pointer flex justify-between items-center transition">
+            <div class="flex items-center space-x-3">
+              <div class="bg-rose-100 text-rose-600 font-black w-10 h-10 rounded-xl flex items-center justify-center">D4</div>
+              <div>
+                <h4 class="font-bold text-slate-800 text-sm">海景咖啡 ➔ 南下返台</h4>
+                <p class="text-[11px] text-slate-400">FIFI ➔ 暖暮拉麵 ➔ Costco ➔ 玉泉洞 ➔ 機場</p>
+              </div>
+            </div>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= DAY 1 ================= -->
+      <div id="page-day1" class="page-content">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-xs uppercase text-sky-600 bg-sky-50 font-bold px-2 py-0.5 rounded">DAY 1 (8/28 四)</span>
+            <span class="text-xs text-slate-400">那霸 ➔ 浦添 ➔ 美國村</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-800">那霸租車與美國村煙火夜</h3>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-bold text-slate-500 block">DAY 1 實景自駕路線圖：</span>
+            <span class="text-[10px] text-sky-600 bg-sky-50 px-1.5 py-0.5 rounded font-semibold">可縮放/拖曳</span>
+          </div>
+          <div id="map-1" class="h-64 w-full rounded-xl border border-slate-200 z-10"></div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-xs text-amber-800">
+            📌 <strong>行李小技巧：</strong> 於美榮橋站取車後，先把行李放上車，再用走的去國際通逛街最輕鬆。
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-sky-500 w-12 shrink-0">10:45</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">降落那霸 ➔ 美榮橋站取車</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d1-1">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">出關後搭單軌電車約 15 分至「美榮橋站」，步行至車行辦理取車手續。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=美榮橋駅" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold flex items-center">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-sky-500 w-12 shrink-0">12:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">國際通午餐 & 逛街</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d1-2">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">午餐 <strong>LITOR</strong>（水果漢堡）、<strong>Midnight Sweets</strong>（舒芙蕾）；逛 沖繩產直市場 & Mi-ja 國際通2號店。小吃：the coffee stand、松原屋製菓（沙翁）、花商 花生豆腐。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=LITOR 沖縄" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 LITOR</a>
+                <a href="https://www.google.com/maps/search/?api=1&query=Midnight Sweets 那覇" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Midnight Sweets</a>
+                <a href="https://www.google.com/maps/search/?api=1&query=国際通り" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 國際通</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-sky-500 w-12 shrink-0">15:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">波上宮（海邊神社）</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d1-3">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">那霸唯一濱海神社。停車推薦「コーラルパーキング波之上」或「波之上立體停車場」。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=波上宮" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold flex items-center">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-sky-500 w-12 shrink-0">16:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">浦添 PARCO CITY</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d1-4">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">臨海大型購物中心。<strong>此時段為下班潮易塞車；若想趕上美國村煙火，可考慮直接跳過這站。</strong></p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button onclick="copyToClipboard('33 339 001*00', 'PARCO CITY')" class="text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200 font-medium">📋 Mapcode (33 339 001*00)</button>
+                <a href="https://www.google.com/maps/search/?api=1&query=PARCO CITY Urasoe Okinawa" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-sky-500 w-12 shrink-0">17:30</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">入住 Vessel Hotel + 美國村晚餐</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d1-5">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">抵達北谷美國村入住，在繽紛美式街區享用晚餐。</p>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-sky-500 w-12 shrink-0">20:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">Chatan Sunset Beach 看煙火 🎆</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d1-6">
+              </div>
+              <p class="text-xs text-slate-500 mt-1"><strong>晚上 8 點有煙火！</strong>在海濱夕陽步道欣賞夜間煙火，是第一晚的浪漫收尾。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=Chatan Sunset Beach" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold flex items-center">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= DAY 2 ================= -->
+      <div id="page-day2" class="page-content">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-xs uppercase text-teal-600 bg-teal-50 font-bold px-2 py-0.5 rounded">DAY 2 (8/29 五)</span>
+            <span class="text-xs text-slate-400">北谷 ➔ 恩納 ➔ 名護 ➔ 本部町</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-800">青洞潛水與北上採買</h3>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-bold text-slate-500 block">DAY 2 實景自駕路線圖：</span>
+            <span class="text-[10px] text-teal-600 bg-teal-50 px-1.5 py-0.5 rounded font-semibold">海線一路北上</span>
+          </div>
+          <div id="map-2" class="h-64 w-full rounded-xl border border-slate-200 z-10"></div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-xs text-amber-800">
+            📌 <strong>潛水換裝提醒：</strong> 退房前先把泳裝穿在休閒服內，抵達港口可快速著裝下水。
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-teal-500 w-12 shrink-0">08:30</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">退房出發 ➔ 前兼久漁港</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d2-1">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">沿海北上至恩納村前兼久漁港（車程約 40 分鐘）。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button onclick="copyToClipboard('206 096 357*11', '前兼久漁港')" class="text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200 font-medium">📋 Mapcode (206 096 357*11)</button>
+                <a href="https://www.google.com/maps/search/?api=1&query=前兼久漁港" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-teal-500 w-12 shrink-0">09:30</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">青之洞窟 浮潛 / 深潛（約2小時）</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d2-2">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">欣賞深藍神祕的海底光影與豐富魚群，整裝體驗約 2 小時。</p>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-teal-500 w-12 shrink-0">12:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">午餐：Blue Entrance Kitchen（墨西哥夾餅）</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d2-3">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">潛水後補充能量的美式墨西哥風味 Tacos。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=Blue Entrance Kitchen Okinawa" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-teal-500 w-12 shrink-0">13:30</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">萬座毛斷崖 🎫</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d2-4">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">經典象鼻斷崖，面海視野開闊的人氣地標。<strong>可用 FunPASS。</strong></p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button onclick="copyToClipboard('206 312 038*55', '萬座毛')" class="text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200 font-medium">📋 Mapcode (206 312 038*55)</button>
+                <a href="https://www.google.com/maps/search/?api=1&query=萬座毛" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-teal-500 w-12 shrink-0">14:30</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">Blue Seal 冰淇淋 🎫</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d2-5">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">沖繩限定口味冰淇淋消暑。<strong>可用 FunPASS。</strong></p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=Blue Seal 沖縄" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-teal-500 w-12 shrink-0">15:15</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">星巴克 名護21世紀之森公園店</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d2-6">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">あけみおてらす店，海景綠地旁的悠閒咖啡時光。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=スターバックス 名護21世紀の森公園" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-teal-500 w-12 shrink-0">16:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">Direx 超市 & MEGA 唐吉訶德 名護店</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d2-7">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">補齊零食飲料與伴手禮，入住包棟前先採買。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=MEGAドンキホーテ 名護店" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 唐吉訶德</a>
+                <a href="https://www.google.com/maps/search/?api=1&query=ダイレックス 名護" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Direx</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-teal-500 w-12 shrink-0">18:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">入住 Airbnb + 阿古豬晚餐</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d2-8">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">入住本部町包棟民宿，晚餐 <strong>Ocean BOO Churaumi</strong> 品嚐沖繩阿古豬。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=Ocean BOO Churaumi" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= DAY 3 ================= -->
+      <div id="page-day3" class="page-content">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-xs uppercase text-indigo-600 bg-indigo-50 font-bold px-2 py-0.5 rounded">DAY 3 (8/30 六)</span>
+            <span class="text-xs text-slate-400">本部町 ➔ 古宇利島 ➔ 民宿</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-800">美麗海水族館與古宇利島</h3>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-bold text-slate-500 block">DAY 3 實景自駕路線圖：</span>
+            <span class="text-[10px] text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded font-semibold">北部半島大循環</span>
+          </div>
+          <div id="map-3" class="h-64 w-full rounded-xl border border-slate-200 z-10"></div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-xs text-amber-800">
+            💡 <strong>預約攻略：</strong> Potama 飯糰常大排長龍，出門前先用官方 APP 線上點餐預約；水族館停車直接導航 <strong>P7</strong>。
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-indigo-500 w-12 shrink-0">07:50</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">Potama 本部町店（沖繩飯糰）</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d3-1">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">外帶豬肉蛋飯糰當活力早餐（車程約 10 分鐘）。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=Potama 本部町" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-indigo-500 w-12 shrink-0">08:25</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">沖繩美麗海水族館（8:30開館）🎫</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d3-2">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">導航停 <strong>P7</strong> 停車場，使用 <strong>FunPASS 美麗海 5合1</strong> 套票入場。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button onclick="copyToClipboard('553 075 797*77', '美麗海水族館')" class="text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200 font-medium">📋 Mapcode (553 075 797*77)</button>
+                <a href="https://www.google.com/maps/search/?api=1&query=沖縄美ら海水族館 P7" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-indigo-500 w-12 shrink-0">11:30</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">午餐：車海老 TAMAYA</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d3-3">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Kurumaebi Kitchen TAMAYA，品嚐現撈頂級車海老（車程約 25 分鐘）。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button onclick="copyToClipboard('553 024 456*11', '車海老 TAMAYA')" class="text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200 font-medium">📋 Mapcode (553 024 456*11)</button>
+                <a href="https://www.google.com/maps/search/?api=1&query=Kurumaebi Kitchen TAMAYA" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-indigo-500 w-12 shrink-0">12:45</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">古宇利大橋 ➔ 甜甜圈 ➔ 海洋塔 🎫</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d3-4">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">先到「南端觀景台」拍跨海絕景，再吃 yummy kourijima 甜甜圈，接著 <strong>古宇利海洋塔（可用 FunPASS）</strong>。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=古宇利大橋 南詰展望所" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 觀景台</a>
+                <a href="https://www.google.com/maps/search/?api=1&query=yummy kourijima" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 甜甜圈</a>
+                <a href="https://www.google.com/maps/search/?api=1&query=古宇利オーシャンタワー" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 海洋塔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-indigo-500 w-12 shrink-0">13:45</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">午餐（三選一）：蝦蝦飯 / RICE BOWL / Gajumaru</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d3-5">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">古宇利蝦蝦飯、RICE BOWL FACTORY 古宇利島 或 Gajumaru Rock，配海景享用蒜香蝦飯。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button onclick="copyToClipboard('485 692 138*11', '古宇利島蝦蝦飯')" class="text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200 font-medium">📋 Mapcode (485 692 138*11)</button>
+                <a href="https://www.google.com/maps/search/?api=1&query=Kouri Shrimp 古宇利" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 蝦蝦飯</a>
+                <a href="https://www.google.com/maps/search/?api=1&query=RICE BOWL FACTORY 古宇利島" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 RICE BOWL</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-indigo-500 w-12 shrink-0">15:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">Chigunu Beach（Cave of the Beginning）</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d3-6">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">チグヌ浜，古宇利島祕境海灘與傳說中的「始まりの洞窟」。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=チグヌ浜 古宇利島" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-indigo-500 w-12 shrink-0">16:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">超市 A-COOP 補貨 ➔ 回民宿</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d3-7">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">採買晚餐食材與飲料，回包棟民宿享受悠閒夜晚。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=Aコープ 本部" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= DAY 4 ================= -->
+      <div id="page-day4" class="page-content">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-xs uppercase text-rose-600 bg-rose-50 font-bold px-2 py-0.5 rounded">DAY 4 (8/31 日)</span>
+            <span class="text-xs text-slate-400">本部 ➔ 中城 ➔ 那霸 ➔ 南城</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-800">海景咖啡與南下返台</h3>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-bold text-slate-500 block">DAY 4 實景自駕路線圖：</span>
+            <span class="text-[10px] text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded font-semibold">縱斷整座沖繩島</span>
+          </div>
+          <div id="map-4" class="h-64 w-full rounded-xl border border-slate-200 z-10"></div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="bg-rose-50 border border-rose-200 p-3.5 rounded-xl text-xs text-rose-800">
+            ⚠️ <strong>還車防塞重點：</strong> 今日行駛距離長，星期日午後往那霸易塞車。請抓緊 <strong>17:00–17:30</strong> 於美榮橋站還車，並於還車前先加滿油。
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-rose-500 w-12 shrink-0">10:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">FIFI PARLOR（海景咖啡廳）</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d4-1">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">10 點開店，退房後先來一杯海景咖啡當開場（車程約 20 分鐘）。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=FIFI PARLOR 沖縄" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-rose-500 w-12 shrink-0">11:30</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">午餐：暖暮拉麵 中城店</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d4-2">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">沿高速南下（車程約 60 分鐘），細麵配香濃豚骨與特製辣醬。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=暖暮ラーメン 中城店" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-rose-500 w-12 shrink-0">13:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">出雲大社 沖縄分社 ➔ だるま寺 稲荷神社</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d4-3">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">參拜出雲大社沖繩分社，再逛旁邊的 だるま寺 稻荷神社參道。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=出雲大社 沖縄分社" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 出雲大社</a>
+                <a href="https://www.google.com/maps/search/?api=1&query=達磨寺 沖縄 稲荷神社" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 だるま寺</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-rose-500 w-12 shrink-0">14:30</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">Costco 大採購</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d4-4">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">車程約 30 分。<strong>僅收現金或 Mastercard，無法現場免稅</strong>；台灣實體會員卡入口出示即可進場。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button onclick="copyToClipboard('232 542 387*11', 'Costco 南城店')" class="text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200 font-medium">📋 Mapcode (232 542 387*11)</button>
+                <a href="https://www.google.com/maps/search/?api=1&query=コストコ 沖縄" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-rose-500 w-12 shrink-0">15:30</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">玉泉洞・沖繩世界 🎫</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d4-5">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">車程約 15 分。探秘 30 萬年地下鐘乳石洞（<strong>可用 FunPASS</strong>），停 Okinawa World 停車場。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button onclick="copyToClipboard('232 494 387*33', '玉泉洞')" class="text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200 font-medium">📋 Mapcode (232 494 387*33)</button>
+                <a href="https://www.google.com/maps/search/?api=1&query=おきなわワールド 玉泉洞" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-rose-500 w-12 shrink-0">17:00</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">美榮橋站 還車（先加滿油）</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d4-6">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">17:00–17:30 於美榮橋站完成還車手續。</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <a href="https://www.google.com/maps/search/?api=1&query=美榮橋駅" target="_blank" class="text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-600 px-2 py-1 rounded border border-sky-100 font-bold">📍 Google Maps ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 flex items-start space-x-3 transition">
+            <div class="text-sm font-bold text-rose-500 w-12 shrink-0">18:30</div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="stop-title font-bold text-slate-800 text-sm">抵達機場 ➔ 20:55 平安返台 ✈️</h4>
+                <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d4-7">
+              </div>
+              <p class="text-xs text-slate-500 mt-1">搭接駁前往那霸機場辦理託運登機，搭乘 20:55 班機返台。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 美食伴手 ================= -->
+      <div id="page-food" class="page-content">
+        <div class="bg-gradient-to-br from-amber-500 to-orange-500 text-white p-5 rounded-2xl shadow-md mb-4">
+          <span class="text-[10px] uppercase bg-white/20 text-white tracking-widest font-bold px-2 py-1 rounded">FOOD & SOUVENIRS</span>
+          <h2 class="text-2xl font-bold mt-2">美食 & 伴手禮指南</h2>
+          <p class="text-xs text-amber-100 mt-1">這趟行程不可不吃的舌尖亮點</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-4 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center mb-1">😋 沿途必吃清單</h3>
+          <div class="space-y-3 text-xs">
+            <div class="border-b border-slate-100 pb-2">
+              <p class="font-bold text-amber-600 text-sm">1. LITOR 水果漢堡 & Midnight Sweets 舒芙蕾</p>
+              <p class="text-slate-500 mt-0.5">國際通人氣輕食甜點，繽紛好拍又好吃。</p>
+            </div>
+            <div class="border-b border-slate-100 pb-2">
+              <p class="font-bold text-amber-600 text-sm">2. 松原屋製菓 沙翁（さーたーあんだぎー）</p>
+              <p class="text-slate-500 mt-0.5">國際通經典現炸沖繩甜甜圈，外酥內鬆。</p>
+            </div>
+            <div class="border-b border-slate-100 pb-2">
+              <p class="font-bold text-amber-600 text-sm">3. 花商 花生豆腐</p>
+              <p class="text-slate-500 mt-0.5">綿密濃郁的沖繩傳統花生豆腐專門店。</p>
+            </div>
+            <div class="border-b border-slate-100 pb-2">
+              <p class="font-bold text-amber-600 text-sm">4. Blue Seal 沖繩限定冰淇淋</p>
+              <p class="text-slate-500 mt-0.5">紅芋、鹽金楚糕等在地口味，行程可用 FunPASS。</p>
+            </div>
+            <div class="border-b border-slate-100 pb-2">
+              <p class="font-bold text-amber-600 text-sm">5. Ocean BOO 阿古豬</p>
+              <p class="text-slate-500 mt-0.5">本部町人氣店，肉質細嫩甘甜的沖繩品牌豬。</p>
+            </div>
+            <div class="border-b border-slate-100 pb-2">
+              <p class="font-bold text-amber-600 text-sm">6. 車海老 TAMAYA 明蝦</p>
+              <p class="text-slate-500 mt-0.5">當日現撈，鹽烤與生食鮮甜爽口Q彈。</p>
+            </div>
+            <div class="border-b border-slate-100 pb-2">
+              <p class="font-bold text-amber-600 text-sm">7. 古宇利蝦蝦飯 & yummy kourijima 甜甜圈</p>
+              <p class="text-slate-500 mt-0.5">蒜香黃油大蝦配海景，飯後再來顆現炸甜甜圈。</p>
+            </div>
+            <div>
+              <p class="font-bold text-amber-600 text-sm">8. 暖暮拉麵</p>
+              <p class="text-slate-500 mt-0.5">細麵搭香濃豚骨與微辣特製辣醬，返程午餐首選。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center mb-2">🛍️ 伴手禮採買地點</h3>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li>MEGA 唐吉訶德 名護店、Direx / A-COOP 超市：紅芋塔、金楚糕、海鹽、泡盛、零食一次買齊。</li>
+            <li>Costco 沖繩店：大份量伴手與在地限定商品（現金或 Mastercard）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================= 自駕提醒 ================= -->
+      <div id="page-tips" class="page-content">
+        <div class="bg-gradient-to-br from-indigo-500 to-sky-500 text-white p-5 rounded-2xl shadow-md mb-4">
+          <span class="text-[10px] uppercase bg-white/20 text-white tracking-widest font-bold px-2 py-1 rounded">TRAVEL TIPS</span>
+          <h2 class="text-2xl font-bold mt-2">自駕與實用提醒</h2>
+          <p class="text-xs text-indigo-100 mt-1">掌握小訣竅，自駕遊刃有餘</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-4 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center mb-1 text-sm">🚙 日本自駕生存心法</h3>
+          <ul class="text-xs text-slate-600 space-y-2.5 list-disc pl-4 leading-relaxed">
+            <li><strong>右駕要領：</strong>「左轉小轉，右轉大轉」。方向燈和雨刷與台灣相反，打錯保持冷靜！</li>
+            <li><strong>限速法規：</strong>一般道路限速 50–60 km/h，高速公路 80–100 km/h，切勿惡意超速。</li>
+            <li><strong>擦撞自保：</strong>不管多小的刮痕，<strong>【必須立刻靠邊停車打 110 報警到場做筆錄】</strong>，否則安心保險皆不理賠！</li>
+            <li><strong>停車收費：</strong>尋找 Times 或收費停車場，車上多備 100 及 500 日圓硬幣。</li>
+          </ul>
+        </div>
+
+        <!-- 緊急聯絡卡 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center mb-3 text-sm">🆘 緊急聯絡 & 道路救援</h3>
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between items-center bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">
+              <span class="text-slate-600">報警（事故）</span>
+              <a href="tel:110" class="font-black text-rose-600">110</a>
+            </div>
+            <div class="flex justify-between items-center bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">
+              <span class="text-slate-600">火警 / 救護車</span>
+              <a href="tel:119" class="font-black text-rose-600">119</a>
+            </div>
+            <div class="flex justify-between items-center bg-sky-50 border border-sky-100 rounded-lg px-3 py-2">
+              <span class="text-slate-600">JAF 道路救援</span>
+              <a href="tel:0570008139" class="font-black text-sky-600">0570-00-8139</a>
+            </div>
+            <div class="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
+              <p class="text-slate-600 mb-0.5">旅外國人急難救助全球免付費專線</p>
+              <p class="text-[11px] text-slate-400">在日本撥：001-010-<strong class="text-slate-700">800-0885-0885</strong></p>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-400 font-semibold mt-4 mb-1.5">✏️ 自填備忘（會自動記住）</p>
+          <div class="space-y-2">
+            <div>
+              <label class="text-[11px] text-slate-500">租車公司緊急電話</label>
+              <input id="em-rental" type="tel" placeholder="輸入車行 24 小時電話"
+                class="w-full mt-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-emerald-500 focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500">車牌 / 預約編號</label>
+              <input id="em-plate" type="text" placeholder="輸入車牌號碼或租車預約編號"
+                class="w-full mt-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-emerald-500 focus:border-emerald-500">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 記帳 ================= -->
+      <div id="page-expense" class="page-content">
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-5 rounded-2xl shadow-md mb-4">
+          <span class="text-[10px] uppercase bg-white/20 text-white tracking-widest font-bold px-2 py-1 rounded">EXPENSE TRACKER</span>
+          <h2 class="text-2xl font-bold mt-2">旅遊記帳本</h2>
+          <p class="text-xs text-emerald-100 mt-1">隨手記下每一筆花費，回國不再算不清！</p>
+        </div>
+
+        <!-- 總覽 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs text-slate-400 font-semibold">目前總花費</p>
+              <p class="text-3xl font-black text-slate-800 mt-1">¥<span id="exp-total-jpy">0</span></p>
+              <p class="text-xs text-emerald-600 font-bold mt-0.5">約 NT$ <span id="exp-total-twd">0</span></p>
+            </div>
+            <div class="text-right">
+              <label class="text-[10px] text-slate-400 font-semibold block mb-1">日圓匯率 (1 JPY =)</label>
+              <div class="flex items-center justify-end">
+                <span class="text-xs text-slate-400 mr-1">NT$</span>
+                <input id="exp-rate" type="number" step="0.001" inputmode="decimal"
+                  class="w-16 text-right text-sm font-bold border border-slate-200 rounded-lg px-2 py-1 focus:ring-emerald-500 focus:border-emerald-500"
+                  oninput="onRateChange(this.value)">
+              </div>
+              <p class="text-[9px] text-slate-300 mt-1">可依實際刷卡匯率調整</p>
+            </div>
+          </div>
+
+          <!-- 快速換算 -->
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
+            <span class="text-[11px] text-slate-400 font-semibold shrink-0">快速換算</span>
+            <div class="relative flex-grow">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">¥</span>
+              <input id="conv-jpy" type="number" inputmode="numeric" placeholder="日圓價格"
+                class="w-full pl-6 pr-2 py-1.5 text-sm border border-slate-200 rounded-lg focus:ring-emerald-500 focus:border-emerald-500"
+                oninput="quickConvert(this.value)">
+            </div>
+            <span class="text-slate-400">≈</span>
+            <span class="text-sm font-bold text-emerald-600 shrink-0">NT$<span id="conv-twd">0</span></span>
+          </div>
+        </div>
+
+        <!-- 新增花費 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 text-sm flex items-center mb-3">
+            <svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
+            新增一筆花費
+          </h3>
+          <div class="relative mb-3">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">¥</span>
+            <input id="exp-amount" type="number" inputmode="numeric" placeholder="輸入金額 (日圓)"
+              class="w-full pl-7 pr-3 py-2.5 text-lg font-bold border border-slate-200 rounded-xl focus:ring-emerald-500 focus:border-emerald-500">
+          </div>
+          <p class="text-[11px] text-slate-400 font-semibold mb-1.5">分類</p>
+          <div id="exp-cat-group" class="flex flex-wrap gap-2 mb-3"></div>
+          <p class="text-[11px] text-slate-400 font-semibold mb-1.5">哪一天</p>
+          <div id="exp-day-group" class="flex flex-wrap gap-2 mb-3"></div>
+          <input id="exp-note" type="text" placeholder="備註（例如：午餐 LITOR、加油、停車費）"
+            class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-emerald-500 focus:border-emerald-500 mb-3">
+          <button onclick="addExpense()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition shadow-sm">＋ 加入記帳</button>
+        </div>
+
+        <!-- 分類統計 -->
+        <div id="exp-breakdown-card" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4 hidden">
+          <h3 class="font-bold text-slate-800 text-sm mb-3">📊 分類統計</h3>
+          <div id="exp-breakdown" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 明細 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold text-slate-800 text-sm">🧾 花費明細</h3>
+            <button onclick="clearAllExpenses()" class="text-[11px] text-rose-500 hover:text-rose-600 font-semibold">清空全部</button>
+          </div>
+          <div id="exp-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- 底部導航列 -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur border-t border-slate-200 py-3 px-1 flex justify-around items-center z-40 shadow-inner">
+      <button onclick="switchTab('before')" id="nav-before" class="flex flex-col items-center text-slate-400 active-tab">
+        <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+        <span class="text-[9px] mt-1">行前資訊</span>
+      </button>
+      <button onclick="switchTab('outline')" id="nav-outline" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+        <span class="text-[9px] mt-1">行程總覽</span>
+      </button>
+      <button onclick="switchTab('day1')" id="nav-day1" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        <span class="text-[9px] mt-1">D1 那霸</span>
+      </button>
+      <button onclick="switchTab('day2')" id="nav-day2" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <span class="text-[9px] mt-1">D2 潛水</span>
+      </button>
+      <button onclick="switchTab('day3')" id="nav-day3" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg>
+        <span class="text-[9px] mt-1">D3 北部</span>
+      </button>
+      <button onclick="switchTab('day4')" id="nav-day4" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+        <span class="text-[9px] mt-1">D4 南下</span>
+      </button>
+      <button onclick="switchTab('food')" id="nav-food" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z"></path></svg>
+        <span class="text-[9px] mt-1">美食伴手</span>
+      </button>
+      <button onclick="switchTab('tips')" id="nav-tips" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <span class="text-[9px] mt-1">自駕提醒</span>
+      </button>
+      <button onclick="switchTab('expense')" id="nav-expense" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-2M9 12h12l-3-3m0 6l3-3"></path></svg>
+        <span class="text-[9px] mt-1">記帳</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <script>
+    const coords = {
+      airport:[26.1958,127.6458],
+      miebashi:[26.2172,127.6869],
+      kokusai:[26.2144,127.6844],
+      naminoue:[26.2189,127.6689],
+      parco:[26.2618,127.6948],
+      vessel:[26.3155,127.7523],
+      sunset:[26.3190,127.7540],
+      maeganeku:[26.4385,127.7975],
+      manzamo:[26.5050,127.8504],
+      blueseal:[26.4977,127.8760],
+      nago:[26.5875,127.9640],
+      airbnb:[26.7022,127.8923],
+      potama:[26.6570,127.8990],
+      churaumi:[26.6943,127.8781],
+      tamaya:[26.6586,127.8681],
+      kouri:[26.6976,128.0245],
+      acoop:[26.6720,127.9000],
+      fifi:[26.6900,127.9200],
+      danbo:[26.2830,127.7920],
+      izumo:[26.2200,127.6690],
+      costco:[26.1601,127.7593],
+      gyokusendo:[26.1396,127.7504]
+    };
+
+    const mapInstances = { day1:null, day2:null, day3:null, day4:null };
+    const mapTileUrl = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+    const mapAttrib = '&copy; <a href="https://carto.com/">CARTO</a>';
+
+    function initMap(dayNum) {
+      const containerId = 'map-' + dayNum;
+      if (mapInstances['day' + dayNum]) {
+        setTimeout(() => { mapInstances['day' + dayNum].invalidateSize(); }, 100);
+        return;
+      }
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      let map, pathPoints = [];
+
+      if (dayNum === 1) {
+        map = L.map(containerId).setView(coords.parco, 11);
+        L.tileLayer(mapTileUrl, { attribution: mapAttrib, maxZoom: 18 }).addTo(map);
+        addMarker(map, coords.miebashi, "1", "美榮橋站 (取車)");
+        addMarker(map, coords.kokusai, "2", "國際通");
+        addMarker(map, coords.naminoue, "3", "波上宮");
+        addMarker(map, coords.parco, "4", "PARCO CITY");
+        addMarker(map, coords.vessel, "5", "Vessel Hotel (美國村)");
+        addMarker(map, coords.sunset, "6", "Sunset Beach 煙火");
+        pathPoints = [coords.miebashi, coords.kokusai, coords.naminoue, coords.parco, coords.vessel, coords.sunset];
+      } else if (dayNum === 2) {
+        map = L.map(containerId).setView(coords.manzamo, 10);
+        L.tileLayer(mapTileUrl, { attribution: mapAttrib, maxZoom: 18 }).addTo(map);
+        addMarker(map, coords.maeganeku, "1", "前兼久漁港 (潛水)");
+        addMarker(map, coords.manzamo, "2", "萬座毛");
+        addMarker(map, coords.blueseal, "3", "Blue Seal");
+        addMarker(map, coords.nago, "4", "名護 (咖啡/採買)");
+        addMarker(map, coords.airbnb, "5", "本部町 Airbnb");
+        pathPoints = [coords.maeganeku, coords.manzamo, coords.blueseal, coords.nago, coords.airbnb];
+      } else if (dayNum === 3) {
+        map = L.map(containerId).setView(coords.churaumi, 11);
+        L.tileLayer(mapTileUrl, { attribution: mapAttrib, maxZoom: 18 }).addTo(map);
+        addMarker(map, coords.airbnb, "1", "民宿出發");
+        addMarker(map, coords.potama, "2", "Potama 飯糰");
+        addMarker(map, coords.churaumi, "3", "美麗海水族館 (P7)");
+        addMarker(map, coords.tamaya, "4", "車海老 TAMAYA");
+        addMarker(map, coords.kouri, "5", "古宇利島");
+        addMarker(map, coords.acoop, "6", "A-COOP ➔ 回民宿");
+        pathPoints = [coords.airbnb, coords.potama, coords.churaumi, coords.tamaya, coords.kouri, coords.acoop, coords.airbnb];
+      } else if (dayNum === 4) {
+        map = L.map(containerId).setView([26.42,127.80], 9);
+        L.tileLayer(mapTileUrl, { attribution: mapAttrib, maxZoom: 18 }).addTo(map);
+        addMarker(map, coords.fifi, "1", "FIFI PARLOR");
+        addMarker(map, coords.danbo, "2", "暖暮拉麵 中城");
+        addMarker(map, coords.izumo, "3", "出雲大社 / だるま寺");
+        addMarker(map, coords.costco, "4", "Costco");
+        addMarker(map, coords.gyokusendo, "5", "玉泉洞");
+        addMarker(map, coords.miebashi, "6", "美榮橋站 還車");
+        addMarker(map, coords.airport, "7", "那霸機場");
+        pathPoints = [coords.fifi, coords.danbo, coords.izumo, coords.costco, coords.gyokusendo, coords.miebashi, coords.airport];
+      }
+
+      L.polyline(pathPoints, { color: '#0284c7', weight: 4, opacity: 0.75, dashArray: '8, 5' }).addTo(map);
+      const group = new L.featureGroup(pathPoints.map(p => L.marker(p)));
+      map.fitBounds(group.getBounds().pad(0.15));
+      mapInstances['day' + dayNum] = map;
+    }
+
+    function addMarker(map, latlng, labelNumber, titleText) {
+      const customIcon = L.divIcon({
+        className: 'custom-marker',
+        html: `<div class="flex items-center justify-center h-6 w-6 text-xs text-white">${labelNumber}</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+      L.marker(latlng, { icon: customIcon }).addTo(map).bindPopup(`<div class="leaflet-popup-content-value">${titleText}</div>`);
+    }
+
+    function switchTab(targetId) {
+      document.querySelectorAll('.page-content').forEach(page => page.classList.remove('active'));
+      const activePage = document.getElementById('page-' + targetId);
+      if (activePage) activePage.classList.add('active');
+
+      document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active-tab'));
+      const activeNav = document.getElementById('nav-' + targetId);
+      if (activeNav) activeNav.classList.add('active-tab');
+
+      if (targetId === 'day1') initMap(1);
+      if (targetId === 'day2') initMap(2);
+      if (targetId === 'day3') initMap(3);
+      if (targetId === 'day4') initMap(4);
+      if (targetId === 'expense') renderExpenses();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function copyToClipboard(text, spotName) {
+      const tempInput = document.createElement("input");
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try { document.execCommand("copy"); showToast(spotName + ' Mapcode 複製成功！'); }
+      catch (err) { showToast('複製失敗，請手動複製！'); }
+      document.body.removeChild(tempInput);
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').innerText = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2000);
+    }
+
+    /* ============ 相容性儲存 ============ */
+    const store = {
+      mem: {}, useLS: false,
+      init() {
+        try { localStorage.setItem('__t__', '1'); localStorage.removeItem('__t__'); this.useLS = true; }
+        catch (e) { this.useLS = false; }
+      },
+      get(key) {
+        try { if (this.useLS) { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } } catch (e) {}
+        return this.mem[key] ?? null;
+      },
+      set(key, val) {
+        try { if (this.useLS) { localStorage.setItem(key, JSON.stringify(val)); return; } } catch (e) {}
+        this.mem[key] = val;
+      }
+    };
+
+    /* ============ 打卡 / 清單 持久化 ============ */
+    function applyStrike(cb) {
+      const card = cb.closest('.stop-card');
+      if (!card) return;
+      card.classList.toggle('opacity-50', cb.checked);
+      const t = card.querySelector('.stop-title');
+      if (t) t.classList.toggle('line-through', cb.checked);
+    }
+    function initPersistChecks() {
+      document.querySelectorAll('.persist-check').forEach(cb => {
+        const key = 'chk_' + cb.dataset.key;
+        if (store.get(key)) cb.checked = true;
+        applyStrike(cb);
+        cb.addEventListener('change', () => { store.set(key, cb.checked); applyStrike(cb); });
+      });
+    }
+    function initInfoFields() {
+      ['em-rental', 'em-plate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const v = store.get('info_' + id);
+        if (v) el.value = v;
+        el.addEventListener('input', () => store.set('info_' + id, el.value));
+      });
+    }
+
+    /* ============ 記帳 ============ */
+    const CATS = {
+      food:      { label:'餐食', emoji:'🍜', color:'#f59e0b' },
+      stay:      { label:'住宿', emoji:'🏨', color:'#8b5cf6' },
+      transport: { label:'交通', emoji:'🚗', color:'#0ea5e9' },
+      ticket:    { label:'景點', emoji:'🎟️', color:'#ec4899' },
+      shopping:  { label:'購物', emoji:'🛍️', color:'#10b981' },
+      other:     { label:'其他', emoji:'💴', color:'#64748b' }
+    };
+    const DAYS = ['行前', 'D1', 'D2', 'D3', 'D4'];
+    let expenses = [];
+    let rate = 0.21;
+    let formCat = 'food';
+    let formDay = 'D1';
+
+    function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+
+    function loadExpenseState() {
+      expenses = store.get('okinawa_expenses') || [];
+      const r = store.get('okinawa_rate');
+      if (r && !isNaN(r)) rate = parseFloat(r);
+    }
+    function saveExpenses() { store.set('okinawa_expenses', expenses); }
+
+    function buildPills() {
+      document.getElementById('exp-cat-group').innerHTML = Object.keys(CATS).map(k => {
+        const c = CATS[k];
+        return `<button type="button" onclick="setFormCat('${k}')" class="exp-pill ${k === formCat ? 'active' : ''} text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600">${c.emoji} ${c.label}</button>`;
+      }).join('');
+      document.getElementById('exp-day-group').innerHTML = DAYS.map(d =>
+        `<button type="button" onclick="setFormDay('${d}')" class="exp-pill ${d === formDay ? 'active' : ''} text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600">${d}</button>`
+      ).join('');
+    }
+    function setFormCat(k) { formCat = k; buildPills(); }
+    function setFormDay(d) { formDay = d; buildPills(); }
+
+    function onRateChange(v) {
+      const r = parseFloat(v);
+      if (!isNaN(r) && r > 0) { rate = r; store.set('okinawa_rate', r); renderExpenses(); }
+    }
+    function quickConvert(v) {
+      const n = parseFloat(v) || 0;
+      document.getElementById('conv-twd').textContent = fmt(n * rate);
+    }
+
+    function addExpense() {
+      const amtEl = document.getElementById('exp-amount');
+      const noteEl = document.getElementById('exp-note');
+      const amount = parseInt(amtEl.value, 10);
+      if (!amount || amount <= 0) { showToast('請先輸入正確的金額！'); return; }
+      expenses.push({ id: Date.now(), amount, cat: formCat, day: formDay, note: (noteEl.value || '').trim(), ts: Date.now() });
+      saveExpenses();
+      amtEl.value = ''; noteEl.value = '';
+      renderExpenses();
+      showToast('已加入一筆 ¥' + fmt(amount) + ' 花費');
+    }
+    function deleteExpense(id) { expenses = expenses.filter(e => e.id !== id); saveExpenses(); renderExpenses(); }
+    function clearAllExpenses() {
+      if (expenses.length === 0) return;
+      if (confirm('確定要清空全部記帳資料嗎？此動作無法復原。')) { expenses = []; saveExpenses(); renderExpenses(); }
+    }
+
+    function renderExpenses() {
+      const rateEl = document.getElementById('exp-rate');
+      if (rateEl && document.activeElement !== rateEl) rateEl.value = rate;
+
+      const totalJPY = expenses.reduce((s, e) => s + e.amount, 0);
+      document.getElementById('exp-total-jpy').textContent = fmt(totalJPY);
+      document.getElementById('exp-total-twd').textContent = fmt(totalJPY * rate);
+
+      const byCat = {};
+      expenses.forEach(e => { byCat[e.cat] = (byCat[e.cat] || 0) + e.amount; });
+      const card = document.getElementById('exp-breakdown-card');
+      const breakdown = document.getElementById('exp-breakdown');
+      const catKeys = Object.keys(CATS).filter(k => byCat[k]);
+      if (catKeys.length === 0) { card.classList.add('hidden'); }
+      else {
+        card.classList.remove('hidden');
+        breakdown.innerHTML = catKeys.sort((a, b) => byCat[b] - byCat[a]).map(k => {
+          const c = CATS[k], amt = byCat[k], pct = totalJPY ? Math.round(amt / totalJPY * 100) : 0;
+          return `<div>
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="font-semibold text-slate-600">${c.emoji} ${c.label}</span>
+              <span class="font-bold text-slate-700">¥${fmt(amt)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-2"><div class="h-2 rounded-full" style="width:${pct}%; background:${c.color};"></div></div>
+          </div>`;
+        }).join('');
+      }
+
+      const list = document.getElementById('exp-list');
+      if (expenses.length === 0) {
+        list.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">還沒有任何記錄，快從上方新增第一筆吧！</p>`;
+        return;
+      }
+      list.innerHTML = expenses.slice().sort((a, b) => b.ts - a.ts).map(e => {
+        const c = CATS[e.cat] || CATS.other;
+        return `<div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 hover:bg-slate-50">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center text-base shrink-0" style="background:${c.color}1a;">${c.emoji}</div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-700 truncate">${e.note ? escapeHtml(e.note) : c.label}</p>
+              <p class="text-[10px] text-slate-400">${c.label} · ${e.day}</p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2 shrink-0 pl-2">
+            <div class="text-right">
+              <p class="text-sm font-bold text-slate-800">¥${fmt(e.amount)}</p>
+              <p class="text-[10px] text-emerald-600">NT$${fmt(e.amount * rate)}</p>
+            </div>
+            <button onclick="deleteExpense(${e.id})" class="text-slate-300 hover:text-rose-500 p-1" aria-label="刪除">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    window.onload = function() {
+      store.init();
+      loadExpenseState();
+      buildPills();
+      initPersistChecks();
+      initInfoFields();
+      switchTab('before');
+    };
+  </script>
+</body>
+</html>
