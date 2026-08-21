@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>義大利 18 天專屬互動地圖小冊</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{ --it-green:#008C45; --it-red:#CD212A; --it-gold:#c8961e; --it-terra:#b4522e; }
+    body { font-family:'Noto Sans TC',sans-serif; background:#f6f1e7; -webkit-tap-highlight-color:transparent; }
+    .serif { font-family:'Playfair Display',serif; }
+    .active-tab { color:var(--it-green) !important; font-weight:700; }
+    .active-tab svg { stroke:var(--it-green) !important; fill:rgba(0,140,69,0.15); }
+    .page-content { display:none; animation:fadeIn .25s ease-in-out forwards; }
+    .page-content.active { display:block; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(4px);} to{opacity:1;transform:translateY(0);} }
+    .custom-marker { background:var(--it-green); border:2px solid #fff; border-radius:50%; color:#fff; font-weight:bold; text-align:center; box-shadow:0 2px 5px rgba(0,0,0,.4); }
+    .leaflet-popup-content-value { font-size:12px; font-weight:bold; }
+    #bottom-nav { overflow-x:auto; scrollbar-width:none; }
+    #bottom-nav::-webkit-scrollbar { display:none; }
+    #bottom-nav button { flex:0 0 auto; min-width:52px; }
+    .exp-pill.active { background:var(--it-green) !important; color:#fff !important; border-color:var(--it-green) !important; }
+    .stop-title.line-through { text-decoration:line-through; }
+    /* 三色旗細條 */
+    .tricolore { display:flex; height:4px; overflow:hidden; }
+    .tricolore>span{ flex:1; }
+    .tricolore>span:nth-child(1){ background:var(--it-green); }
+    .tricolore>span:nth-child(2){ background:#fff; }
+    .tricolore>span:nth-child(3){ background:var(--it-red); }
+    /* 地圖連結膠囊（暖色調・托斯卡尼陶土） */
+    .maplink{ font-size:10px; font-weight:700; padding:4px 9px; border-radius:9px; background:#fbe7d6; color:#a3521f; border:1px solid #f2d3b0; display:inline-flex; align-items:center; gap:2px; }
+    .maplink:hover{ background:#f6d9b8; }
+    .stop-card{ border-left:3px solid #efe4d0; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased flex justify-center" style="background:#e9e2d4;">
+
+  <div class="w-full max-w-md min-h-screen flex flex-col relative pb-24 shadow-2xl" style="background:#f6f1e7;">
+
+    <header class="text-white p-4 sticky top-0 z-40 shadow-md" style="background:linear-gradient(110deg,#0a8a4a 0%,#0d9e73 45%,#d94b3a 100%);">
+      <div class="flex justify-between items-center">
+        <div>
+          <h1 class="serif text-2xl flex items-center gap-1.5" style="font-weight:800;letter-spacing:.03em;">
+            <span>🇮🇹</span><span>ITALIA</span>
+            <span class="text-[10px] bg-white/95 text-emerald-700 font-extrabold px-1.5 py-0.5 rounded ml-1" style="font-family:'Noto Sans TC';">實景地圖版</span>
+          </h1>
+          <p class="text-xs text-emerald-50 opacity-95 mt-0.5">9/11 (五) – 9/28 (一) · 18 giorni · 義大利北部</p>
+        </div>
+        <div class="text-right">
+          <span class="text-xs bg-white/20 border border-white/30 px-2.5 py-1 rounded-full text-white inline-block">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-200 mr-1 animate-pulse"></span>
+            GPS 同步
+          </span>
+        </div>
+      </div>
+      <div class="tricolore -mx-4 -mb-4 mt-3"><span></span><span></span><span></span></div>
+    </header>
+
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 bg-teal-600 text-white px-5 py-3 rounded-full shadow-xl z-50 flex items-center space-x-2 text-sm font-semibold opacity-0 pointer-events-none transition-all duration-300">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+      <span id="toast-text">複製成功</span>
+    </div>
+
+    <main class="flex-grow p-4 space-y-4">
+
+      <!-- ============ 行前 ============ -->
+      <div id="page-before" class="page-content active">
+        <div class="text-white p-5 rounded-2xl shadow-md mb-4" style="background:linear-gradient(135deg,#0a8a4a,#0d9488);">
+          <div class="tricolore rounded-full overflow-hidden w-12 mb-2 opacity-95"><span></span><span></span><span></span></div>
+          <span class="text-[10px] uppercase bg-white/20 tracking-widest font-bold px-2 py-1 rounded">PARTENZA · 出發準備</span>
+          <h2 class="serif text-2xl mt-2" style="font-weight:800;">行前資訊 & 準備</h2>
+          <p class="text-xs text-emerald-100 mt-1">機票、住宿、票券與打包，一次確認！</p>
+        </div>
+
+        <!-- 航班 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center mb-3">✈️ 航班（Etihad 經阿布達比 AUH 轉機）</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3">
+              <p class="text-xs text-emerald-600 font-bold">去程 9/11 (五)</p>
+              <p class="text-lg font-black text-slate-700 mt-1">23:45</p>
+              <p class="text-[10px] text-slate-400">桃園 TPE T2 → 米蘭 MXP T1</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">BR95 / EY81・EY899</p>
+            </div>
+            <div class="bg-rose-50 border border-rose-100 rounded-xl p-3">
+              <p class="text-xs text-rose-600 font-bold">回程 9/27 (日)</p>
+              <p class="text-lg font-black text-slate-700 mt-1">19:40</p>
+              <p class="text-[10px] text-slate-400">MXP → AUH → 桃園 TPE</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">EY898・9/28 10:00 抵台</p>
+            </div>
+          </div>
+          <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-3">📌 兩人分開出發，<strong>9/13 於 Torbole 會合</strong>。抵達 MXP 後搭火車：MXP→Milano Centrale→Verona P.N.→Rovereto→公車→Torbole。</p>
+        </div>
+
+        <!-- 住宿 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center mb-3">🏨 住宿一覽（5 據點）</h3>
+          <div class="space-y-2.5 text-xs">
+            <div class="border-l-2 border-teal-300 pl-3">
+              <p class="font-bold text-slate-700">Hotel Santoni Freelosophy（Torbole）</p>
+              <p class="text-slate-400">9/12–9/18 · Via Str. Granda 6, Nago-Torbole</p>
+              <button onclick="copyToClipboard('Via Str. Granda, 6, 38069 Nago-Torbole TN','Santoni 地址')" class="mt-1 text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200">📋 複製地址</button>
+            </div>
+            <div class="border-l-2 border-indigo-300 pl-3">
+              <p class="font-bold text-slate-700">Hotel Wolkenstein Grand（Selva/Val Gardena）</p>
+              <p class="text-slate-400">9/18–9/21 · 含早晚餐 · Str. Plan da Tieja 14, Selva</p>
+              <button onclick="copyToClipboard('Str. Plan da Tieja, 14, 39048 Selva di Val Gardena BZ','Wolkenstein 地址')" class="mt-1 text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200">📋 複製地址</button>
+            </div>
+            <div class="border-l-2 border-rose-300 pl-3">
+              <p class="font-bold text-slate-700">Hotel Alaska Cortina（Cortina d'Ampezzo）</p>
+              <p class="text-slate-400">9/21–9/23 · 含早餐 · Largo delle Poste 39</p>
+              <button onclick="copyToClipboard('Largo delle Poste, 39, 32043 Cortina d\'Ampezzo BL','Alaska 地址')" class="mt-1 text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200">📋 複製地址</button>
+            </div>
+            <div class="border-l-2 border-orange-300 pl-3">
+              <p class="font-bold text-slate-700">Safa Venice Station（Venezia）</p>
+              <p class="text-slate-400">9/23–9/25 · Via Antonio Fogazzaro 2/B, Venezia</p>
+              <button onclick="copyToClipboard('Via Antonio Fogazzaro, 2/B, 30172 Venezia VE','Safa 地址')" class="mt-1 text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200">📋 複製地址</button>
+            </div>
+            <div class="border-l-2 border-fuchsia-300 pl-3">
+              <p class="font-bold text-slate-700">Easylife Milano Castaldi 26（Milano）</p>
+              <p class="text-slate-400">9/25–9/27 · Via Panfilo Castaldi 26, Porta Venezia</p>
+              <button onclick="copyToClipboard('Via Panfilo Castaldi, 26, 20124 Milan, Italy','Easylife 地址')" class="mt-1 text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200">📋 複製地址</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 票券 & Guest Card 追蹤 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center mb-1">🎫 票券 & Guest Card 追蹤</h3>
+          <p class="text-[11px] text-slate-400 mb-3">領取 / 使用後打勾</p>
+          <div class="space-y-2">
+            <label class="flex items-center justify-between cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <span class="flex items-center space-x-3"><input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300" data-key="tk-garda"><span class="text-sm text-slate-700">Garda Guest Card（Santoni 贈）</span></span>
+              <span class="text-[10px] text-emerald-600 font-bold">免費</span>
+            </label>
+            <label class="flex items-center justify-between cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <span class="flex items-center space-x-3"><input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300" data-key="tk-mobil"><span class="text-sm text-slate-700">Val Gardena MobilCard（Wolkenstein 贈）</span></span>
+              <span class="text-[10px] text-emerald-600 font-bold">免費</span>
+            </label>
+            <label class="flex items-center justify-between cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <span class="flex items-center space-x-3"><input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300" data-key="tk-gardena"><span class="text-sm text-slate-700">Gardena Card 纜車三日票</span></span>
+              <span class="text-[10px] text-slate-400 font-bold">127€/人</span>
+            </label>
+            <label class="flex items-center justify-between cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <span class="flex items-center space-x-3"><input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300" data-key="tk-baldo"><span class="text-sm text-slate-700">Monte Baldo 纜車（9/18）</span></span>
+              <span class="text-[10px] text-slate-400 font-bold">28/30€</span>
+            </label>
+            <label class="flex items-center justify-between cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <span class="flex items-center space-x-3"><input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300" data-key="tk-cortinaexp"><span class="text-sm text-slate-700">Cortina Express 100 → Venezia（9/23 11:30）</span></span>
+              <span class="text-[10px] text-slate-400 font-bold">27€/2</span>
+            </label>
+            <label class="flex items-center justify-between cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <span class="flex items-center space-x-3"><input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300" data-key="tk-actv"><span class="text-sm text-slate-700">ACTV Pass 24hr（威尼斯）</span></span>
+              <span class="text-[10px] text-slate-400 font-bold">25€/人</span>
+            </label>
+            <label class="flex items-center justify-between cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <span class="flex items-center space-x-3"><input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300" data-key="tk-duomo"><span class="text-sm text-slate-700">米蘭大教堂 Fast-Track（9/26 09:30）</span></span>
+              <span class="text-[10px] text-slate-400 font-bold">32€/人</span>
+            </label>
+            <label class="flex items-center justify-between cursor-pointer p-1.5 hover:bg-slate-50 rounded-lg">
+              <span class="flex items-center space-x-3"><input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300" data-key="tk-vite"><span class="text-sm text-slate-700">Hostaria Vite Rossa 訂位（9/24 19:30）</span></span>
+              <span class="text-[10px] text-emerald-600 font-bold">已訂</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 打包清單 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center mb-1">🧳 行李打包清單</h3>
+          <p class="text-[11px] text-slate-400 mb-3">收好就打勾</p>
+          <div class="space-y-2 text-sm">
+            <p class="text-[11px] font-bold text-slate-500 mt-1">隨身重要</p>
+            <label class="flex items-center space-x-3 cursor-pointer p-1 hover:bg-slate-50 rounded"><input type="checkbox" class="persist-check w-4 h-4 text-teal-600 rounded border-slate-300" data-key="pk-doc"><span class="text-slate-700">護照・錢包・銀行卡・SIM 卡</span></label>
+            <label class="flex items-center space-x-3 cursor-pointer p-1 hover:bg-slate-50 rounded"><input type="checkbox" class="persist-check w-4 h-4 text-teal-600 rounded border-slate-300" data-key="pk-power"><span class="text-slate-700">充電線・充電器・行動電源・耳機</span></label>
+            <label class="flex items-center space-x-3 cursor-pointer p-1 hover:bg-slate-50 rounded"><input type="checkbox" class="persist-check w-4 h-4 text-teal-600 rounded border-slate-300" data-key="pk-fly"><span class="text-slate-700">飛機枕・眼罩・壓力襪・點心</span></label>
+            <p class="text-[11px] font-bold text-slate-500 mt-2">托運 & 衣物</p>
+            <label class="flex items-center space-x-3 cursor-pointer p-1 hover:bg-slate-50 rounded"><input type="checkbox" class="persist-check w-4 h-4 text-teal-600 rounded border-slate-300" data-key="pk-cloth"><span class="text-slate-700">五套衣服・一次性備品・盥洗</span></label>
+            <label class="flex items-center space-x-3 cursor-pointer p-1 hover:bg-slate-50 rounded"><input type="checkbox" class="persist-check w-4 h-4 text-teal-600 rounded border-slate-300" data-key="pk-cosmetic"><span class="text-slate-700">化妝保養（面膜/保濕/防曬/卸妝）</span></label>
+            <p class="text-[11px] font-bold text-slate-500 mt-2">登山健行裝備（多洛米蒂必備）</p>
+            <label class="flex items-center space-x-3 cursor-pointer p-1 hover:bg-slate-50 rounded"><input type="checkbox" class="persist-check w-4 h-4 text-teal-600 rounded border-slate-300" data-key="pk-hike1"><span class="text-slate-700">快乾上衣・輕羽絨・防風防水外套</span></label>
+            <label class="flex items-center space-x-3 cursor-pointer p-1 hover:bg-slate-50 rounded"><input type="checkbox" class="persist-check w-4 h-4 text-teal-600 rounded border-slate-300" data-key="pk-hike2"><span class="text-slate-700">健行鞋・帽子・墨鏡・登山杖</span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 總覽 ============ -->
+      <div id="page-outline" class="page-content">
+        <div class="text-white p-5 rounded-2xl shadow-md mb-4" style="background:linear-gradient(135deg,#0d9488,#0891b2);">
+          <div class="tricolore rounded-full overflow-hidden w-12 mb-2 opacity-95"><span></span><span></span><span></span></div>
+          <span class="text-[10px] uppercase bg-white/20 tracking-widest font-bold px-2 py-1 rounded">L'ITINERARIO · 行程總覽</span>
+          <h2 class="serif text-2xl mt-2" style="font-weight:800;">18 天行程總覽</h2>
+          <p class="text-xs text-teal-100 mt-1">加爾達湖 → 多洛米蒂 → 威尼斯 → 米蘭</p>
+        </div>
+
+        <div onclick="switchTab('garda')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-teal-300 cursor-pointer mb-3 transition">
+          <div class="flex justify-between items-center">
+            <h4 class="font-bold text-slate-800 text-sm flex items-center"><span class="bg-teal-100 text-teal-600 font-black px-2 py-0.5 rounded-lg mr-2 text-xs">D1–8</span>加爾達湖 Lake Garda</h4>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">出發抵達 · 會合 · Malcesine · Limone · Riva · Rovereto/Trento</p>
+        </div>
+        <div onclick="switchTab('dolomiti')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-indigo-300 cursor-pointer mb-3 transition">
+          <div class="flex justify-between items-center">
+            <h4 class="font-bold text-slate-800 text-sm flex items-center"><span class="bg-indigo-100 text-indigo-600 font-black px-2 py-0.5 rounded-lg mr-2 text-xs">D8–12</span>多洛米蒂 Dolomiti</h4>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Val Gardena（Seceda/Funes）· Cortina（三峰山/Misurina）</p>
+        </div>
+        <div onclick="switchTab('venezia')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-rose-300 cursor-pointer mb-3 transition">
+          <div class="flex justify-between items-center">
+            <h4 class="font-bold text-slate-800 text-sm flex items-center"><span class="bg-rose-100 text-rose-600 font-black px-2 py-0.5 rounded-lg mr-2 text-xs">D13–14</span>威尼斯 Venezia</h4>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">聖馬可 · 蝸牛府 · 彩色島 Burano · Murano</p>
+        </div>
+        <div onclick="switchTab('milano')" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-fuchsia-300 cursor-pointer mb-3 transition">
+          <div class="flex justify-between items-center">
+            <h4 class="font-bold text-slate-800 text-sm flex items-center"><span class="bg-fuchsia-100 text-fuchsia-600 font-black px-2 py-0.5 rounded-lg mr-2 text-xs">D15–18</span>米蘭 Milano ＋ 返程</h4>
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">大教堂 · 精品區 · Navigli · Brera · 返台</p>
+        </div>
+      </div>
+
+      <!-- ============ 加爾達湖 ============ -->
+      <div id="page-garda" class="page-content">
+        <div class="text-white p-5 rounded-2xl shadow-md mb-4" style="background:linear-gradient(135deg,#0891b2,#0d9488 55%,#059669);">
+          <div class="tricolore rounded-full overflow-hidden w-12 mb-2 opacity-95"><span></span><span></span><span></span></div>
+          <span class="text-[10px] uppercase bg-white/20 tracking-widest font-bold px-2 py-1 rounded">LAGO DI GARDA · D1–D8</span>
+          <h3 class="serif text-2xl mt-2" style="font-weight:800;">加爾達湖 & 特倫蒂諾</h3>
+          <p class="text-xs text-cyan-50 mt-1">駐點 Torbole · Hotel Santoni（9/12–9/18）</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <span class="text-xs font-bold text-slate-500 block mb-2">加爾達湖區地圖（點下方各日「在地圖看路線」看順序）：</span>
+          <div id="map-garda" class="h-64 w-full rounded-xl border border-slate-200 z-10"></div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-teal-500">D1–2 · 9/11–12</span> 出發 ➔ 轉機飛米蘭</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="g-d1">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">桃園 T2 23:45 出發，經阿布達比 AUH 轉機飛往米蘭 MXP。</p>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-teal-500">D3 · 9/13</span> 抵達 ➔ Torbole 會合</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="g-d3">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">MXP T1 → 火車 Milano Centrale → Verona P.N. → Rovereto → 公車 B332 → Torbole，入住 Santoni 並與秉圻會合。傍晚散步：Busatte-Tempesta 懸崖步道、舊港、Belvedere 觀景台。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Torbole sul Garda" target="_blank" class="maplink">📍 Torbole</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Busatte Tempesta path Torbole" target="_blank" class="maplink">📍 懸崖步道</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Casa del Dazio Torbole porto vecchio" target="_blank" class="maplink">📍 舊港</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Belvedere di Torbole" target="_blank" class="maplink">📍 觀景台</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Rovereto Stazione" target="_blank" class="maplink">📍 Rovereto 站</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-teal-500">D4 · 9/14</span> Malcesine</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="g-d4">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">公車 ATV 484 → Malcesine。斯卡利傑城堡 Castello Scaligero（9:30–19:30，全票 7€/學生 5€），小鎮逛街午餐，晚餐回 Torbole。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Castello Scaligero di Malcesine" target="_blank" class="maplink">📍 斯卡利傑城堡</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Malcesine" target="_blank" class="maplink">📍 Malcesine 小鎮</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-teal-500">D5 · 9/15</span> Limone sul Garda</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="g-d5">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Riva 轉往 Limone。城堡檸檬園 Limonaia del Castel（10:00–22:00，2€）、Delizia al Limone 檸檬冰淇淋、Porto Vecchio 舊港，逛街午餐，晚餐回 Torbole。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Limonaia del Castel Limone" target="_blank" class="maplink">📍 城堡檸檬園</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Delizia al Limone Limone sul Garda" target="_blank" class="maplink">📍 檸檬冰淇淋</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Porto Vecchio Limone sul Garda" target="_blank" class="maplink">📍 舊港</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Limone sul Garda" target="_blank" class="maplink">📍 Limone</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-teal-500">D6 · 9/16</span> Riva del Garda</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="g-d6">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">瓦羅內瀑布公園（9:00–19:00，7€）、Rocca di Riva/加爾達湖博物館（10:00–18:00，Guest Card 免費）、攀天塔 Torre Apponale（週一休，1€）、Bastione 玻璃纜車觀景台（9:30–23:30，Guest Card 免費）＋Bastione Lounge 咖啡。逛街午餐（找圻），晚餐回 Torbole。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Parco Grotta Cascata del Varone" target="_blank" class="maplink">📍 瓦羅內瀑布</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Museo Alto Garda Rocca di Riva" target="_blank" class="maplink">📍 華倫堡/博物館</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Torre Apponale Riva del Garda" target="_blank" class="maplink">📍 攀天塔</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Bastione Riva del Garda" target="_blank" class="maplink">📍 Bastione 纜車</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Chiesa di Santa Barbara Riva del Garda" target="_blank" class="maplink">📍 聖芭芭拉教堂</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Riva del Garda" target="_blank" class="maplink">📍 Riva 老城</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-teal-500">D7 · 9/17</span> Rovereto / Trento</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="g-d7">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Mart 現代美術館（10:00–18:00，15€）、Rovereto 威尼斯城堡/戰爭博物館（13€）→ 火車 Trento。博恩孔西利奧城堡（10:00–18:00，11€）、Piazza Duomo 大教堂廣場、San Vigilio 主教座堂。逛街午餐，晚餐回 Torbole。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Mart Rovereto" target="_blank" class="maplink">📍 Mart 美術館</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Castello di Rovereto" target="_blank" class="maplink">📍 威尼斯城堡</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Rovereto" target="_blank" class="maplink">📍 Rovereto</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Castello del Buonconsiglio Trento" target="_blank" class="maplink">📍 博恩孔西利奧城堡</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Piazza Duomo Trento" target="_blank" class="maplink">📍 大教堂廣場</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Cattedrale di San Vigilio Trento" target="_blank" class="maplink">📍 San Vigilio 主教座堂</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Trento" target="_blank" class="maplink">📍 Trento</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-teal-500">D8 · 9/18</span> Monte Baldo ➔ 移動 Val Gardena</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="g-d8">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Santoni 10:00 退房。Malcesine → Monte Baldo 登山纜車（8:15 上/18:45 下，網購 28€/現場 30€），午餐後 12:00 出發，火車＋公車轉往 Selva，入住 Wolkenstein。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Funivia Malcesine Monte Baldo" target="_blank" class="maplink">📍 Monte Baldo 纜車</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Malcesine" target="_blank" class="maplink">📍 Malcesine</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Hotel Wolkenstein Grand Selva di Val Gardena" target="_blank" class="maplink">📍 Wolkenstein/Selva</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 多洛米蒂 ============ -->
+      <div id="page-dolomiti" class="page-content">
+        <div class="text-white p-5 rounded-2xl shadow-md mb-4" style="background:linear-gradient(135deg,#047857,#0f766e 55%,#334155);">
+          <div class="tricolore rounded-full overflow-hidden w-12 mb-2 opacity-95"><span></span><span></span><span></span></div>
+          <span class="text-[10px] uppercase bg-white/20 tracking-widest font-bold px-2 py-1 rounded">LE DOLOMITI · D8–D12</span>
+          <h3 class="serif text-2xl mt-2" style="font-weight:800;">多洛米蒂山區</h3>
+          <p class="text-xs text-emerald-50 mt-1">Val Gardena（9/18–21）· Cortina（9/21–23）</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <span class="text-xs font-bold text-slate-500 block mb-2">多洛米蒂區地圖（點各日「在地圖看路線」看順序）：</span>
+          <div id="map-dol" class="h-64 w-full rounded-xl border border-slate-200 z-10"></div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-xs text-amber-800">🚡 <strong>纜車：</strong>Val Gardena 用 Gardena Card 三日票（127€）；山區天氣多變，隨身帶防風外套與登山杖。</div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-indigo-500">D9 · 9/19</span> Seceda 刀鋒山 & 休斯高原</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d-d9">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">纜車三日票啟用。上 Seceda 刀鋒山看經典鋸齒稜線，或 Alpe di Siusi 休斯高原（注意末班纜車時間）。Ortisei 午餐/晚餐。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Seceda" target="_blank" class="maplink">📍 Seceda 刀鋒山</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Alpe di Siusi" target="_blank" class="maplink">📍 休斯高原</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Ortisei" target="_blank" class="maplink">📍 Ortisei</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Santa Cristina Val Gardena" target="_blank" class="maplink">📍 Santa Cristina</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-indigo-500">D10 · 9/20</span> Val di Funes 富內斯山谷</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d-d10">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">公車 13+14 來回（9:00–17:00）。聖約翰教堂 San Giovanni in Ranui、聖瑪格達萊納教堂 Santa Maddalena，明信片級草原教堂景。Selva 午餐、Ortisei/Christina 晚餐。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Val di Funes" target="_blank" class="maplink">📍 富內斯山谷</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Chiesetta di San Giovanni in Ranui" target="_blank" class="maplink">📍 聖約翰教堂</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Chiesa di Santa Maddalena Funes" target="_blank" class="maplink">📍 聖瑪格達萊納教堂</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Selva di Val Gardena" target="_blank" class="maplink">📍 Selva</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-indigo-500">D11 · 9/21</span> 移動 ➔ Cortina d'Ampezzo</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d-d11">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Wolkenstein 10:00 退房。火車＋公車：Ponte Gardena → Fortezza → Dobbiaco/Toblach → Cortina（Hotel Venezia 站）。入住 Hotel Alaska，Cortina 逛街晚餐。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Ponte Gardena Waidbruck stazione" target="_blank" class="maplink">📍 Ponte Gardena</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Fortezza Franzensfeste stazione" target="_blank" class="maplink">📍 Fortezza</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Dobbiaco Toblach" target="_blank" class="maplink">📍 Dobbiaco</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Hotel Alaska Cortina d'Ampezzo" target="_blank" class="maplink">📍 Hotel Alaska</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Corso Italia Cortina d'Ampezzo" target="_blank" class="maplink">📍 Cortina 市區</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-indigo-500">D12 · 9/22</span> Tre Cime 三峰山 & Misurina</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="d-d12">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">公車 444+445 前往 Tre Cime di Lavaredo 三峰山，山屋午餐；公車 51 到 Misurina 密蘇里納湖；Funivia Faloria 纜車（8:30–16:30，27€/2）。Cortina 逛街晚餐。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Tre Cime di Lavaredo" target="_blank" class="maplink">📍 三峰山</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Lago di Misurina" target="_blank" class="maplink">📍 密蘇里納湖</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Funivia Faloria Cortina" target="_blank" class="maplink">📍 Faloria 纜車</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 威尼斯 ============ -->
+      <div id="page-venezia" class="page-content">
+        <div class="text-white p-5 rounded-2xl shadow-md mb-4" style="background:linear-gradient(135deg,#d97706,#c2410c 55%,#be123c);">
+          <div class="tricolore rounded-full overflow-hidden w-12 mb-2 opacity-95"><span></span><span></span><span></span></div>
+          <span class="text-[10px] uppercase bg-white/20 tracking-widest font-bold px-2 py-1 rounded">LA SERENISSIMA · D13–D14</span>
+          <h3 class="serif text-2xl mt-2" style="font-weight:800;">威尼斯水都</h3>
+          <p class="text-xs text-amber-50 mt-1">Safa Venice Station（9/23–9/25）</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <span class="text-xs font-bold text-slate-500 block mb-2">威尼斯區地圖（點各日「在地圖看路線」看順序）：</span>
+          <div id="map-ven" class="h-64 w-full rounded-xl border border-slate-200 z-10"></div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-xs text-amber-800">🚤 <strong>交通：</strong>買 ACTV Pass 24hr（25€）搭水上巴士；上船前記得感應機器。晚餐 Hostaria Vite Rossa（9/24 19:30）已訂位。</div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-rose-500">D13 · 9/23</span> Cortina ➔ 威尼斯本島</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="v-d13">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">11:30 Cortina Express 100 → Venezia Mestre，Safa 14:00 check-in。下午本島：聖馬可鐘樓（9:30–20:45，15€/預約 20€）、聖馬可廣場、聖馬可大教堂（9:30–17:15，需網購門票）、總督宮、歎息橋，學院橋 Accademia 拍夕陽。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Venezia Mestre stazione" target="_blank" class="maplink">📍 Mestre 車站</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Piazza San Marco Venezia" target="_blank" class="maplink">📍 聖馬可廣場</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Campanile di San Marco" target="_blank" class="maplink">📍 聖馬可鐘樓</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Basilica di San Marco Venezia" target="_blank" class="maplink">📍 聖馬可大教堂</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Palazzo Ducale Venezia" target="_blank" class="maplink">📍 總督宮</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Ponte dei Sospiri Venezia" target="_blank" class="maplink">📍 歎息橋</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Ponte dell'Accademia" target="_blank" class="maplink">📍 學院橋</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-rose-500">D14 · 9/24</span> 彩色島 Burano & Murano</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="v-d14">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">水上巴士遊 Burano 彩色島（手工蕾絲）與 Murano（手工玻璃）。蝸牛府 Palazzo Contarini del Bovolo（10:00–18:00，10€/預約 9€）。晚餐 Hostaria Vite Rossa（19:30 已訂位）。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Burano Venezia" target="_blank" class="maplink">📍 Burano 彩色島</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Murano Venezia" target="_blank" class="maplink">📍 Murano</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Palazzo Contarini del Bovolo" target="_blank" class="maplink">📍 蝸牛府</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Hostaria Vite Rossa Venezia" target="_blank" class="maplink">📍 Vite Rossa 晚餐</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 米蘭 ============ -->
+      <div id="page-milano" class="page-content">
+        <div class="text-white p-5 rounded-2xl shadow-md mb-4" style="background:linear-gradient(135deg,#1f2937,#374151 45%,#be123c);">
+          <div class="tricolore rounded-full overflow-hidden w-12 mb-2 opacity-95"><span></span><span></span><span></span></div>
+          <span class="text-[10px] uppercase bg-white/20 tracking-widest font-bold px-2 py-1 rounded">MILANO · MODA · D15–D18</span>
+          <h3 class="serif text-2xl mt-2" style="font-weight:800;">米蘭 & 返程</h3>
+          <p class="text-xs text-slate-200 mt-1">Easylife Milano（9/25–9/27）</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <span class="text-xs font-bold text-slate-500 block mb-2">米蘭市區地圖（點各日「在地圖看路線」看順序）：</span>
+          <div id="map-mil" class="h-64 w-full rounded-xl border border-slate-200 z-10"></div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-fuchsia-500">D15 · 9/25</span> 威尼斯 ➔ 米蘭</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="m-d15">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">火車 Frecciarossa（FR）約 2 小時到 Milano Centrale（先寄放行李）。Castello Sforzesco 古堡與森皮奧內公園，Navigli 運河區逛街晚餐。</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Milano Centrale" target="_blank" class="maplink">📍 中央車站</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Castello Sforzesco Milano" target="_blank" class="maplink">📍 斯福爾扎古堡</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Parco Sempione Milano" target="_blank" class="maplink">📍 森皮奧內公園</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Navigli Milano" target="_blank" class="maplink">📍 Navigli 運河</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-fuchsia-500">D16 · 9/26</span> 米蘭大教堂 & 精品區</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="m-d16">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">米蘭大教堂 Duomo（09:30 Fast-Track，32€/人已購）、Quadrilatero della Moda 精品區、Pinacoteca di Brera 布雷拉畫廊。晚餐米蘭。<strong>滿 70€ 記得辦退稅。</strong></p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Duomo di Milano" target="_blank" class="maplink">📍 米蘭大教堂</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Quadrilatero della Moda Milano" target="_blank" class="maplink">📍 精品區</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=Pinacoteca di Brera" target="_blank" class="maplink">📍 布雷拉畫廊</a>
+            </div>
+          </div>
+
+          <div class="stop-card bg-white p-3.5 rounded-xl border border-slate-100 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="stop-title font-bold text-slate-800 text-sm"><span class="text-fuchsia-500">D17–18 · 9/27–28</span> 返程 ➔ 抵台</h4>
+              <input type="checkbox" class="persist-check w-4 h-4 text-emerald-600 rounded border-slate-300 mt-0.5 shrink-0" data-key="m-d17">
+            </div>
+            <p class="text-xs text-slate-500 mt-1">MXP 機場先辦退稅，搭 EY898 19:40 起飛經 AUH，9/28 上午 10:00 抵桃園 T2，平安返台 ✈️</p>
+            <div class="mt-2.5 flex flex-wrap gap-2">
+              <a href="https://www.google.com/maps/search/?api=1&query=Milano Malpensa Airport Terminal 1" target="_blank" class="maplink">📍 MXP 機場 T1</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 美食伴手 ============ -->
+      <div id="page-food" class="page-content">
+        <div class="text-white p-5 rounded-2xl shadow-md mb-4" style="background:linear-gradient(135deg,#d97706,#ea580c 60%,#be123c);">
+          <div class="tricolore rounded-full overflow-hidden w-12 mb-2 opacity-95"><span></span><span></span><span></span></div>
+          <span class="text-[10px] uppercase bg-white/20 tracking-widest font-bold px-2 py-1 rounded">CIBO & SOUVENIR · 美食伴手</span>
+          <h2 class="serif text-2xl mt-2" style="font-weight:800;">美食 & 伴手禮</h2>
+          <p class="text-xs text-amber-100 mt-1">依區域整理，採買不漏買</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-teal-600 text-sm mb-2">🌊 加爾達湖區</h3>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li>檸檬酒 / 檸檬糖 / 檸檬義大利麵、檸檬義式冰淇淋（Limone）</li>
+            <li>橄欖油、松露醬、橄欖木手工藝、皮革製品、蜂蜜、花草茶</li>
+            <li>煙燻火腿、起司</li>
+          </ul>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-sky-600 text-sm mb-2">🍎 Rovereto / Trento</h3>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li>蘋果乾與果醬（Prodotti a base di Mela）</li>
+            <li>高山果醋 / 巴薩米克醋（Balsamico）</li>
+            <li>手工巧克力與咖啡豆</li>
+          </ul>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-indigo-600 text-sm mb-2">🏔️ 多洛米蒂（Val Gardena / Cortina）</h3>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li>土撥鼠油藥草膏（Murmeltier Salbe）</li>
+            <li>Speck 煙燻風乾生火腿（Speck Alto Adige IGP）</li>
+            <li>高山牧場起司（Formaggio Malga）、杜蘭小麥麵條</li>
+            <li>Grappa 白蘭地（松木 Cirmolo / 藍莓 Mirtillo）</li>
+            <li>山區蜂蜜與果醬、蘋果製品、牛叫聲罐等阿爾卑斯紀念品</li>
+            <li>義大利羊絨與羊毛（Falconeri）</li>
+          </ul>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-rose-600 text-sm mb-2">🎭 威尼斯</h3>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li>Burano 手工蕾絲（Pizzo di Burano）</li>
+            <li>Murano 手工玻璃飾品（認明 Vetro Artistico® Murano 標籤）</li>
+            <li>威尼斯面具、義式文具與手繪紙製品（Marconi / Fortuny）</li>
+          </ul>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-fuchsia-600 text-sm mb-2">👜 米蘭</h3>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li>Prada / Armani / Gucci 等義大利精品</li>
+            <li>Panettone 米蘭水果麵包、Marvis 牙膏</li>
+            <li>Peck / Prova 高檔食材</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ============ 提醒 ============ -->
+      <div id="page-tips" class="page-content">
+        <div class="text-white p-5 rounded-2xl shadow-md mb-4" style="background:linear-gradient(135deg,#0f766e,#334155);">
+          <div class="tricolore rounded-full overflow-hidden w-12 mb-2 opacity-95"><span></span><span></span><span></span></div>
+          <span class="text-[10px] uppercase bg-white/20 tracking-widest font-bold px-2 py-1 rounded">CONSIGLI · 實用提醒</span>
+          <h2 class="serif text-2xl mt-2" style="font-weight:800;">交通購票 & 實用提醒</h2>
+          <p class="text-xs text-teal-100 mt-1">義大利火車公車購票眉角一次看</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 text-sm mb-2">🚆 火車 / 公車購票</h3>
+          <ul class="text-xs text-slate-600 space-y-2 list-disc pl-4 leading-relaxed">
+            <li><strong>跨域公車票（Extraurbano）：</strong>站內售票機或 Tabacchi 菸草店購買，上車插入打卡機。</li>
+            <li><strong>Trentino 公車：</strong>用 <strong>Mio Trentino</strong> App 買票，上車前 Activate；帶行李上車跟司機喊 <strong>Bagaglio</strong>。</li>
+            <li><strong>Trenitalia：</strong>自由座用官方 App 按 check-in 即可；換月台走地下通道 Sottopassaggio。</li>
+            <li><strong>威尼斯 ACTV：</strong>自動售票機領網購票，上船前務必感應機器。</li>
+          </ul>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 text-sm mb-2">🎫 Guest Card & 退稅</h3>
+          <ul class="text-xs text-slate-600 space-y-2 list-disc pl-4 leading-relaxed">
+            <li>Garda Guest Card（Santoni 贈）、Val Gardena MobilCard（Wolkenstein 贈）多景點/交通免費或優惠。</li>
+            <li><strong>退稅：</strong>同店消費滿 70€ 可退稅；市區或機場退稅皆需經退稅公司櫃檯查驗，機場退稅預留時間。</li>
+          </ul>
+        </div>
+
+        <!-- 緊急聯絡 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 text-sm mb-3">🆘 緊急聯絡</h3>
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between items-center bg-rose-50 border border-rose-100 rounded-lg px-3 py-2"><span class="text-slate-600">歐洲通用緊急電話</span><a href="tel:112" class="font-black text-rose-600">112</a></div>
+            <div class="flex justify-between items-center bg-sky-50 border border-sky-100 rounded-lg px-3 py-2"><span class="text-slate-600">醫療急救 / 消防</span><span class="font-black text-sky-600">118 / 115</span></div>
+            <div class="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
+              <p class="text-slate-600 mb-0.5">旅外國人急難救助全球免付費專線</p>
+              <p class="text-[11px] text-slate-400">在義大利撥：00-<strong class="text-slate-700">800-0885-0885</strong></p>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 font-semibold mt-4 mb-1.5">✏️ 自填備忘（自動記住）</p>
+          <div class="space-y-2">
+            <div><label class="text-[11px] text-slate-500">當前住宿電話</label><input id="em-hotel" type="tel" placeholder="輸入現在住宿的聯絡電話" class="w-full mt-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-emerald-500 focus:border-emerald-500"></div>
+            <div><label class="text-[11px] text-slate-500">保險 / 訂房編號備忘</label><input id="em-note" type="text" placeholder="旅平險電話、重要訂位編號" class="w-full mt-1 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-emerald-500 focus:border-emerald-500"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 記帳（雙人分帳） ============ -->
+      <div id="page-expense" class="page-content">
+        <div class="text-white p-5 rounded-2xl shadow-md mb-4" style="background:linear-gradient(135deg,#059669,#0f766e);">
+          <div class="tricolore rounded-full overflow-hidden w-12 mb-2 opacity-95"><span></span><span></span><span></span></div>
+          <span class="text-[10px] uppercase bg-white/20 tracking-widest font-bold px-2 py-1 rounded">SPESE · 雙人分帳</span>
+          <h2 class="serif text-2xl mt-2" style="font-weight:800;">旅遊記帳・雙人分帳</h2>
+          <p class="text-xs text-emerald-100 mt-1">記錄付款人與分攤，自動算出誰欠誰</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs text-slate-400 font-semibold">目前總花費</p>
+              <p class="text-3xl font-black text-slate-800 mt-1">€<span id="exp-total-eur">0</span></p>
+              <p class="text-xs text-emerald-600 font-bold mt-0.5">約 NT$ <span id="exp-total-twd">0</span></p>
+            </div>
+            <div class="text-right">
+              <label class="text-[10px] text-slate-400 font-semibold block mb-1">歐元匯率 (1 EUR =)</label>
+              <div class="flex items-center justify-end"><span class="text-xs text-slate-400 mr-1">NT$</span>
+                <input id="exp-rate" type="number" step="0.1" inputmode="decimal" class="w-16 text-right text-sm font-bold border border-slate-200 rounded-lg px-2 py-1 focus:ring-emerald-500 focus:border-emerald-500" oninput="onRateChange(this.value)"></div>
+              <p class="text-[9px] text-slate-300 mt-1">預設 37（同記帳區）</p>
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
+            <span class="text-[11px] text-slate-400 font-semibold shrink-0">快速換算</span>
+            <div class="relative flex-grow"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">€</span>
+              <input id="conv-eur" type="number" inputmode="numeric" placeholder="歐元" class="w-full pl-6 pr-2 py-1.5 text-sm border border-slate-200 rounded-lg focus:ring-emerald-500 focus:border-emerald-500" oninput="quickConvert(this.value)"></div>
+            <span class="text-slate-400">≈</span><span class="text-sm font-bold text-emerald-600 shrink-0">NT$<span id="conv-twd">0</span></span>
+          </div>
+        </div>
+
+        <!-- 分帳結算 -->
+        <div id="settle-card" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4 hidden">
+          <h3 class="font-bold text-slate-800 text-sm mb-3">🤝 分帳結算</h3>
+          <div id="settle-body" class="text-xs"></div>
+        </div>
+
+        <!-- 新增 -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <h3 class="font-bold text-slate-800 text-sm flex items-center mb-3">
+            <svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>新增一筆花費</h3>
+          <div class="relative mb-3"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">€</span>
+            <input id="exp-amount" type="number" inputmode="decimal" placeholder="輸入金額（歐元）" class="w-full pl-7 pr-3 py-2.5 text-lg font-bold border border-slate-200 rounded-xl focus:ring-emerald-500 focus:border-emerald-500"></div>
+          <p class="text-[11px] text-slate-400 font-semibold mb-1.5">分類</p>
+          <div id="exp-cat-group" class="flex flex-wrap gap-2 mb-3"></div>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div>
+              <p class="text-[11px] text-slate-400 font-semibold mb-1.5">付款人</p>
+              <div id="exp-payer-group" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-400 font-semibold mb-1.5">日期</p>
+              <select id="exp-day" class="w-full px-2 py-2 text-sm border border-slate-200 rounded-xl focus:ring-emerald-500 focus:border-emerald-500"></select>
+            </div>
+          </div>
+          <label class="flex items-center space-x-2 mb-3 cursor-pointer">
+            <input id="exp-shared" type="checkbox" class="w-4 h-4 text-emerald-600 rounded border-slate-300" checked>
+            <span class="text-sm text-slate-600">兩人共同分攤（各半）</span>
+          </label>
+          <input id="exp-note" type="text" placeholder="備註（例如：Duomo 門票、車票、晚餐）" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-emerald-500 focus:border-emerald-500 mb-3">
+          <button onclick="addExpense()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition shadow-sm">＋ 加入記帳</button>
+        </div>
+
+        <div id="exp-breakdown-card" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4 hidden">
+          <h3 class="font-bold text-slate-800 text-sm mb-3">📊 分類統計</h3>
+          <div id="exp-breakdown" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-4">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold text-slate-800 text-sm">🧾 花費明細</h3>
+            <button onclick="clearAllExpenses()" class="text-[11px] text-rose-500 hover:text-rose-600 font-semibold">清空全部</button>
+          </div>
+          <div id="exp-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+    </main>
+
+    <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur border-t border-slate-200 py-3 px-1 flex justify-around items-center z-40 shadow-inner">
+      <button onclick="switchTab('before')" id="nav-before" class="flex flex-col items-center text-slate-400 active-tab">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+        <span class="text-[9px] mt-1">行前</span>
+      </button>
+      <button onclick="switchTab('outline')" id="nav-outline" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+        <span class="text-[9px] mt-1">總覽</span>
+      </button>
+      <button onclick="switchTab('garda')" id="nav-garda" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>
+        <span class="text-[9px] mt-1">加爾達湖</span>
+      </button>
+      <button onclick="switchTab('dolomiti')" id="nav-dolomiti" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 19h14l-4.5-9L11 15l-2-3-4 7z"></path></svg>
+        <span class="text-[9px] mt-1">多洛米蒂</span>
+      </button>
+      <button onclick="switchTab('venezia')" id="nav-venezia" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l3-9 6 3 6-4 3 10M3 21h18"></path></svg>
+        <span class="text-[9px] mt-1">威尼斯</span>
+      </button>
+      <button onclick="switchTab('milano')" id="nav-milano" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3m4-14h.01M11 7h.01M15 7h.01M7 11h.01M11 11h.01M15 11h.01"></path></svg>
+        <span class="text-[9px] mt-1">米蘭</span>
+      </button>
+      <button onclick="switchTab('food')" id="nav-food" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z"></path></svg>
+        <span class="text-[9px] mt-1">美食伴手</span>
+      </button>
+      <button onclick="switchTab('tips')" id="nav-tips" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <span class="text-[9px] mt-1">提醒</span>
+      </button>
+      <button onclick="switchTab('expense')" id="nav-expense" class="flex flex-col items-center text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-2M9 12h12l-3-3m0 6l3-3"></path></svg>
+        <span class="text-[9px] mt-1">記帳</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <script>
+    const P = {
+      torbole:[45.8690,10.8760], riva:[45.8853,10.8410], malcesine:[45.7658,10.8083],
+      montebaldo:[45.7350,10.8360], limone:[45.8133,10.7920], rovereto:[45.8906,11.0400], trento:[46.0664,11.1257],
+      selva:[46.5550,11.7600], santacristina:[46.5600,11.7230], ortisei:[46.5760,11.6710],
+      funes:[46.6380,11.7000], seceda:[46.6100,11.6600], siusi:[46.5400,11.6100],
+      cortina:[46.5405,12.1357], trecime:[46.6180,12.3050], misurina:[46.5830,12.2530],
+      sanmarco:[45.4340,12.3390], accademia:[45.4315,12.3285], burano:[45.4850,12.4170], murano:[45.4580,12.3520], mestre:[45.4820,12.2320],
+      duomo:[45.4642,9.1900], centrale:[45.4863,9.2040], sforza:[45.4700,9.1790], navigli:[45.4510,9.1700]
+    };
+    const mapTileUrl='https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+    const mapAttrib='&copy; <a href="https://carto.com/">CARTO</a>';
+    const mapObjs={}, mapOverlay={};
+
+    // 單日路線用的額外座標
+    Object.assign(P, {
+      oldport:[45.8672,10.8745], busatte:[45.8560,10.8770], belvedere:[45.8695,10.8790],
+      malcesinecastle:[45.7635,10.8072], limonaia:[45.8150,10.7935],
+      varone:[45.9060,10.8330], rivatower:[45.8858,10.8430], bastione:[45.8880,10.8360],
+      mart:[45.8900,11.0290], roveretocastle:[45.8880,11.0400], trentocastle:[46.0700,11.1240], trentoduomo:[46.0665,11.1210],
+      pontegardena:[46.5960,11.5340], fortezza:[46.7890,11.6090], dobbiaco:[46.7350,12.2210], faloria:[46.5330,12.1650],
+      maddalena:[46.6440,11.7180],
+      basilica:[45.4345,12.3397], ducale:[45.4337,12.3402], sospiri:[45.4340,12.3406],
+      bovolo:[45.4344,12.3350], viterossa:[45.4375,12.3430],
+      sempione:[45.4720,9.1740], quadri:[45.4690,9.1960], brera:[45.4720,9.1880]
+    });
+
+    function ensureMap(id){
+      if(mapObjs[id]){ setTimeout(()=>mapObjs[id].invalidateSize(),80); return mapObjs[id]; }
+      const el=document.getElementById(id); if(!el) return null;
+      const m=L.map(id);
+      L.tileLayer(mapTileUrl,{attribution:mapAttrib,maxZoom:18}).addTo(m);
+      mapObjs[id]=m; mapOverlay[id]=L.layerGroup().addTo(m);
+      const ctrl=L.control({position:'topright'});
+      ctrl.onAdd=function(){ const d=L.DomUtil.create('div','leaflet-bar');
+        d.innerHTML='<a href="#" title="全區總覽" style="width:auto;height:26px;line-height:26px;padding:0 9px;font-size:11px;font-weight:700;color:#0f766e;background:#fff;">全區</a>';
+        L.DomEvent.on(d,'click',function(e){ L.DomEvent.stop(e); showRegionBase(id); });
+        return d; };
+      ctrl.addTo(m);
+      return m;
+    }
+
+    function drawStops(id, stops, connect){
+      const m=ensureMap(id); if(!m) return;
+      mapOverlay[id].clearLayers();
+      const pts=[];
+      stops.forEach((s,i)=>{
+        const ic=L.divIcon({className:'custom-marker', html:`<div class="flex items-center justify-center h-6 w-6 text-xs text-white">${s.n||(i+1)}</div>`, iconSize:[24,24], iconAnchor:[12,12]});
+        L.marker(s.p,{icon:ic}).addTo(mapOverlay[id]).bindPopup(`<div class="leaflet-popup-content-value">${s.n?s.n+'. ':''}${s.t}</div>`);
+        pts.push(s.p);
+      });
+      if(connect && pts.length>1) L.polyline(pts,{color:'#008C45',weight:3.5,opacity:0.8,dashArray:'7,5'}).addTo(mapOverlay[id]);
+      const g=new L.featureGroup(pts.map(p=>L.marker(p)));
+      m.fitBounds(g.getBounds().pad(0.2));
+      setTimeout(()=>m.invalidateSize(),80);
+    }
+
+    const REGION_BASE={
+      'map-garda':[{p:P.torbole,t:'Torbole（駐點）'},{p:P.riva,t:'Riva del Garda'},{p:P.malcesine,t:'Malcesine'},{p:P.montebaldo,t:'Monte Baldo 纜車'},{p:P.limone,t:'Limone sul Garda'},{p:P.rovereto,t:'Rovereto'},{p:P.trento,t:'Trento'}],
+      'map-dol':[{p:P.selva,t:'Selva（Wolkenstein）'},{p:P.ortisei,t:'Ortisei'},{p:P.seceda,t:'Seceda 刀鋒山'},{p:P.funes,t:'Val di Funes'},{p:P.siusi,t:'休斯高原'},{p:P.cortina,t:'Cortina（Alaska）'},{p:P.trecime,t:'Tre Cime 三峰山'},{p:P.misurina,t:'Misurina 湖'}],
+      'map-ven':[{p:P.mestre,t:'Mestre 車站'},{p:P.sanmarco,t:'聖馬可廣場'},{p:P.accademia,t:'學院橋'},{p:P.murano,t:'Murano'},{p:P.burano,t:'Burano 彩色島'}],
+      'map-mil':[{p:P.centrale,t:'Milano Centrale'},{p:P.duomo,t:'米蘭大教堂'},{p:P.sforza,t:'古堡 Sforzesco'},{p:P.navigli,t:'Navigli 運河'}]
+    };
+    function showRegionBase(id){ if(REGION_BASE[id]) drawStops(id, REGION_BASE[id], false); }
+    function initMap(id){ showRegionBase(id); }
+
+    const S=(n,t,p)=>({n:n,t:t,p:p});
+    const DAY_ROUTES={
+      'g-d3':{region:'garda',mapId:'map-garda',label:'D3',stops:[S(1,'Rovereto 站',P.rovereto),S(2,'Torbole 飯店',P.torbole),S(3,'舊港',P.oldport),S(4,'懸崖步道',P.busatte),S(5,'觀景台',P.belvedere)]},
+      'g-d4':{region:'garda',mapId:'map-garda',label:'D4',stops:[S(1,'Torbole',P.torbole),S(2,'Malcesine 城堡',P.malcesinecastle),S(3,'Malcesine 小鎮',P.malcesine),S(4,'回 Torbole',P.torbole)]},
+      'g-d5':{region:'garda',mapId:'map-garda',label:'D5',stops:[S(1,'Torbole',P.torbole),S(2,'Riva',P.riva),S(3,'城堡檸檬園',P.limonaia),S(4,'Limone',P.limone),S(5,'回 Torbole',P.torbole)]},
+      'g-d6':{region:'garda',mapId:'map-garda',label:'D6',stops:[S(1,'Torbole',P.torbole),S(2,'瓦羅內瀑布',P.varone),S(3,'華倫堡/博物館',P.riva),S(4,'攀天塔',P.rivatower),S(5,'Bastione',P.bastione),S(6,'回 Torbole',P.torbole)]},
+      'g-d7':{region:'garda',mapId:'map-garda',label:'D7',stops:[S(1,'Torbole',P.torbole),S(2,'Mart 美術館',P.mart),S(3,'Rovereto 城堡',P.roveretocastle),S(4,'Trento 城堡',P.trentocastle),S(5,'大教堂廣場',P.trentoduomo),S(6,'回 Torbole',P.torbole)]},
+      'g-d8':{region:'garda',mapId:'map-garda',label:'D8',stops:[S(1,'Malcesine',P.malcesine),S(2,'Monte Baldo',P.montebaldo),S(3,'移動→Selva',P.selva)]},
+      'd-d9':{region:'dolomiti',mapId:'map-dol',label:'D9',stops:[S(1,'Selva',P.selva),S(2,'Seceda 刀鋒山',P.seceda),S(3,'休斯高原',P.siusi),S(4,'Ortisei',P.ortisei),S(5,'Santa Cristina',P.santacristina)]},
+      'd-d10':{region:'dolomiti',mapId:'map-dol',label:'D10',stops:[S(1,'Selva',P.selva),S(2,'聖約翰教堂',P.funes),S(3,'聖瑪格達萊納',P.maddalena),S(4,'回 Selva',P.selva)]},
+      'd-d11':{region:'dolomiti',mapId:'map-dol',label:'D11',stops:[S(1,'Selva',P.selva),S(2,'Ponte Gardena',P.pontegardena),S(3,'Fortezza',P.fortezza),S(4,'Dobbiaco',P.dobbiaco),S(5,'Cortina',P.cortina)]},
+      'd-d12':{region:'dolomiti',mapId:'map-dol',label:'D12',stops:[S(1,'Cortina',P.cortina),S(2,'三峰山',P.trecime),S(3,'Misurina 湖',P.misurina),S(4,'Faloria 纜車',P.faloria),S(5,'回 Cortina',P.cortina)]},
+      'v-d13':{region:'venezia',mapId:'map-ven',label:'D13',stops:[S(1,'Mestre 車站',P.mestre),S(2,'聖馬可廣場',P.sanmarco),S(3,'聖馬可大教堂',P.basilica),S(4,'總督宮',P.ducale),S(5,'歎息橋',P.sospiri),S(6,'學院橋',P.accademia)]},
+      'v-d14':{region:'venezia',mapId:'map-ven',label:'D14',stops:[S(1,'蝸牛府',P.bovolo),S(2,'Murano',P.murano),S(3,'Burano 彩色島',P.burano),S(4,'Vite Rossa 晚餐',P.viterossa)]},
+      'm-d15':{region:'milano',mapId:'map-mil',label:'D15',stops:[S(1,'中央車站',P.centrale),S(2,'斯福爾扎古堡',P.sforza),S(3,'森皮奧內公園',P.sempione),S(4,'Navigli 運河',P.navigli)]},
+      'm-d16':{region:'milano',mapId:'map-mil',label:'D16',stops:[S(1,'米蘭大教堂',P.duomo),S(2,'精品區',P.quadri),S(3,'布雷拉畫廊',P.brera)]}
+    };
+
+    function showDayRoute(key){
+      const r=DAY_ROUTES[key]; if(!r) return;
+      switchTab(r.region);
+      setTimeout(()=>{
+        drawStops(r.mapId, r.stops, true);
+        const el=document.getElementById(r.mapId); if(el) el.scrollIntoView({behavior:'smooth', block:'center'});
+        showToast(r.label+' 路線已顯示（'+r.stops.length+' 站）');
+      }, 150);
+    }
+
+    function wireDayRoutes(){
+      document.querySelectorAll('.stop-card').forEach(card=>{
+        const cb=card.querySelector('.persist-check'); if(!cb) return;
+        const key=cb.dataset.key; if(!DAY_ROUTES[key]) return;
+        const title=card.querySelector('.stop-title');
+        if(title){ title.style.cursor='pointer'; title.title='點我在地圖看當日路線'; title.addEventListener('click',()=>showDayRoute(key)); }
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='text-[10px] font-bold px-2.5 py-1 rounded-lg text-white shadow-sm';
+        btn.style.background='#008C45';
+        btn.innerHTML='🗺️ 在地圖看路線';
+        btn.addEventListener('click',()=>showDayRoute(key));
+        const row=card.querySelector('div.flex.flex-wrap.gap-2');
+        if(row){ row.insertBefore(btn, row.firstChild); }
+        else { const nr=document.createElement('div'); nr.className='mt-2.5 flex flex-wrap gap-2'; nr.appendChild(btn); card.appendChild(nr); }
+      });
+    }
+
+    function switchTab(targetId){
+      document.querySelectorAll('.page-content').forEach(p=>p.classList.remove('active'));
+      const ap=document.getElementById('page-'+targetId); if(ap) ap.classList.add('active');
+      document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active-tab'));
+      const an=document.getElementById('nav-'+targetId); if(an) an.classList.add('active-tab');
+      if(targetId==='garda') initMap('map-garda');
+      if(targetId==='dolomiti') initMap('map-dol');
+      if(targetId==='venezia') initMap('map-ven');
+      if(targetId==='milano') initMap('map-mil');
+      if(targetId==='expense') renderExpenses();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function copyToClipboard(text, name){
+      const t=document.createElement('input'); t.value=text; document.body.appendChild(t); t.select();
+      try{ document.execCommand('copy'); showToast(name+' 已複製！'); }catch(e){ showToast('複製失敗，請手動複製'); }
+      document.body.removeChild(t);
+    }
+    function showToast(msg){
+      const t=document.getElementById('toast'); document.getElementById('toast-text').innerText=msg;
+      t.classList.remove('opacity-0','pointer-events-none'); t.classList.add('opacity-100');
+      setTimeout(()=>{ t.classList.remove('opacity-100'); t.classList.add('opacity-0','pointer-events-none'); },2000);
+    }
+
+    /* ===== 儲存 ===== */
+    const store={ mem:{}, useLS:false,
+      init(){ try{ localStorage.setItem('__t__','1'); localStorage.removeItem('__t__'); this.useLS=true; }catch(e){ this.useLS=false; } },
+      get(k){ try{ if(this.useLS){ const v=localStorage.getItem(k); return v?JSON.parse(v):null; } }catch(e){} return this.mem[k]??null; },
+      set(k,v){ try{ if(this.useLS){ localStorage.setItem(k,JSON.stringify(v)); return; } }catch(e){} this.mem[k]=v; }
+    };
+
+    function applyStrike(cb){
+      const card=cb.closest('.stop-card'); if(!card) return;
+      card.classList.toggle('opacity-50', cb.checked);
+      const t=card.querySelector('.stop-title'); if(t) t.classList.toggle('line-through', cb.checked);
+    }
+    function initPersistChecks(){
+      document.querySelectorAll('.persist-check').forEach(cb=>{
+        const key='chk_'+cb.dataset.key;
+        if(store.get(key)) cb.checked=true;
+        applyStrike(cb);
+        cb.addEventListener('change',()=>{ store.set(key,cb.checked); applyStrike(cb); });
+      });
+    }
+    function initInfoFields(){
+      ['em-hotel','em-note'].forEach(id=>{ const el=document.getElementById(id); if(!el) return;
+        const v=store.get('info_'+id); if(v) el.value=v;
+        el.addEventListener('input',()=>store.set('info_'+id, el.value));
+      });
+    }
+
+    /* ===== 記帳（雙人分帳） ===== */
+    const CATS={ food:{label:'餐食',emoji:'🍝',color:'#f59e0b'}, stay:{label:'住宿',emoji:'🏨',color:'#8b5cf6'},
+      transport:{label:'交通',emoji:'🚆',color:'#0ea5e9'}, ticket:{label:'門票',emoji:'🎫',color:'#ec4899'},
+      shopping:{label:'購物',emoji:'🛍️',color:'#10b981'}, other:{label:'其他',emoji:'💶',color:'#64748b'} };
+    const PAYERS={ hong:{label:'虹君',color:'#0ea5e9'}, bing:{label:'秉圻',color:'#f43f5e'} };
+    const DAYS=[]; (function(){ const start=new Date(2026,8,11); for(let i=0;i<18;i++){ const d=new Date(start); d.setDate(start.getDate()+i);
+      DAYS.push({key:'D'+(i+1), label:'D'+(i+1)+' '+(d.getMonth()+1)+'/'+d.getDate()}); } })();
+
+    let expenses=[]; let rate=37; let formCat='food'; let formPayer='hong';
+
+    function fmt(n){ return Math.round(n).toLocaleString('en-US'); }
+    function fmt2(n){ return (Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2}); }
+
+    function loadExpenseState(){
+      expenses=store.get('italy_expenses')||[];
+      const r=store.get('italy_rate'); if(r&&!isNaN(r)) rate=parseFloat(r);
+    }
+    function saveExpenses(){ store.set('italy_expenses',expenses); }
+
+    function buildControls(){
+      document.getElementById('exp-cat-group').innerHTML=Object.keys(CATS).map(k=>{ const c=CATS[k];
+        return `<button type="button" onclick="setFormCat('${k}')" class="exp-pill ${k===formCat?'active':''} text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600">${c.emoji} ${c.label}</button>`; }).join('');
+      document.getElementById('exp-payer-group').innerHTML=Object.keys(PAYERS).map(k=>{ const p=PAYERS[k];
+        return `<button type="button" onclick="setFormPayer('${k}')" class="exp-pill ${k===formPayer?'active':''} text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600">${p.label}</button>`; }).join('');
+      const sel=document.getElementById('exp-day');
+      if(sel && !sel.dataset.built){ sel.innerHTML=DAYS.map(d=>`<option value="${d.key}">${d.label}</option>`).join(''); sel.dataset.built='1'; }
+    }
+    function setFormCat(k){ formCat=k; buildControls(); }
+    function setFormPayer(k){ formPayer=k; buildControls(); }
+
+    function onRateChange(v){ const r=parseFloat(v); if(!isNaN(r)&&r>0){ rate=r; store.set('italy_rate',r); renderExpenses(); } }
+    function quickConvert(v){ document.getElementById('conv-twd').textContent=fmt((parseFloat(v)||0)*rate); }
+
+    function addExpense(){
+      const amtEl=document.getElementById('exp-amount'); const noteEl=document.getElementById('exp-note');
+      const amount=parseFloat(amtEl.value);
+      if(!amount||amount<=0){ showToast('請先輸入正確的金額！'); return; }
+      expenses.push({ id:Date.now(), amount, cat:formCat, payer:formPayer,
+        day:document.getElementById('exp-day').value, shared:document.getElementById('exp-shared').checked,
+        note:(noteEl.value||'').trim(), ts:Date.now() });
+      saveExpenses(); amtEl.value=''; noteEl.value=''; renderExpenses();
+      showToast('已加入 €'+fmt2(amount)+'（'+PAYERS[formPayer].label+'付）');
+    }
+    function deleteExpense(id){ expenses=expenses.filter(e=>e.id!==id); saveExpenses(); renderExpenses(); }
+    function clearAllExpenses(){ if(!expenses.length) return; if(confirm('確定清空全部記帳資料？無法復原。')){ expenses=[]; saveExpenses(); renderExpenses(); } }
+
+    function renderExpenses(){
+      const rateEl=document.getElementById('exp-rate'); if(rateEl && document.activeElement!==rateEl) rateEl.value=rate;
+      const total=expenses.reduce((s,e)=>s+e.amount,0);
+      document.getElementById('exp-total-eur').textContent=fmt2(total);
+      document.getElementById('exp-total-twd').textContent=fmt(total*rate);
+
+      // 分帳結算
+      const settleCard=document.getElementById('settle-card'); const settleBody=document.getElementById('settle-body');
+      const paid={hong:0,bing:0}; let sharedTotal=0;
+      expenses.forEach(e=>{ paid[e.payer]=(paid[e.payer]||0)+e.amount; if(e.shared) sharedTotal+=e.amount; });
+      const paidSharedHong=expenses.filter(e=>e.shared&&e.payer==='hong').reduce((s,e)=>s+e.amount,0);
+      const paidSharedBing=expenses.filter(e=>e.shared&&e.payer==='bing').reduce((s,e)=>s+e.amount,0);
+      const each=sharedTotal/2;
+      const balHong=paidSharedHong-each; // >0 表示虹君多付，秉圻要還
+      if(expenses.length===0){ settleCard.classList.add('hidden'); }
+      else{
+        settleCard.classList.remove('hidden');
+        let owe='';
+        if(Math.abs(balHong)<0.005) owe='<p class="text-center text-emerald-600 font-bold py-1">兩人剛好打平，無需結算 🎉</p>';
+        else if(balHong>0) owe=`<p class="text-center py-1"><span class="font-bold text-rose-600">秉圻</span> 應付給 <span class="font-bold text-sky-600">虹君</span> <span class="font-black text-slate-800">€${fmt2(balHong)}</span> <span class="text-slate-400">(NT$${fmt(balHong*rate)})</span></p>`;
+        else owe=`<p class="text-center py-1"><span class="font-bold text-sky-600">虹君</span> 應付給 <span class="font-bold text-rose-600">秉圻</span> <span class="font-black text-slate-800">€${fmt2(-balHong)}</span> <span class="text-slate-400">(NT$${fmt(-balHong*rate)})</span></p>`;
+        settleBody.innerHTML=`
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <div class="bg-sky-50 border border-sky-100 rounded-lg p-2 text-center"><p class="text-[10px] text-slate-400">虹君 已付</p><p class="font-bold text-sky-600">€${fmt2(paid.hong||0)}</p></div>
+            <div class="bg-rose-50 border border-rose-100 rounded-lg p-2 text-center"><p class="text-[10px] text-slate-400">秉圻 已付</p><p class="font-bold text-rose-600">€${fmt2(paid.bing||0)}</p></div>
+          </div>
+          <p class="text-[10px] text-slate-400 text-center mb-1">共同分攤總額 €${fmt2(sharedTotal)}，每人應分擔 €${fmt2(each)}</p>
+          <div class="bg-slate-50 rounded-lg py-1">${owe}</div>`;
+      }
+
+      // 分類統計
+      const byCat={}; expenses.forEach(e=>{ byCat[e.cat]=(byCat[e.cat]||0)+e.amount; });
+      const bc=document.getElementById('exp-breakdown-card'); const bd=document.getElementById('exp-breakdown');
+      const keys=Object.keys(CATS).filter(k=>byCat[k]);
+      if(!keys.length){ bc.classList.add('hidden'); }
+      else{ bc.classList.remove('hidden');
+        bd.innerHTML=keys.sort((a,b)=>byCat[b]-byCat[a]).map(k=>{ const c=CATS[k]; const amt=byCat[k]; const pct=total?Math.round(amt/total*100):0;
+          return `<div><div class="flex justify-between items-center text-xs mb-1"><span class="font-semibold text-slate-600">${c.emoji} ${c.label}</span><span class="font-bold text-slate-700">€${fmt2(amt)} <span class="text-slate-400 font-normal">(${pct}%)</span></span></div><div class="w-full bg-slate-100 rounded-full h-2"><div class="h-2 rounded-full" style="width:${pct}%;background:${c.color};"></div></div></div>`; }).join('');
+      }
+
+      // 明細
+      const list=document.getElementById('exp-list');
+      if(!expenses.length){ list.innerHTML='<p class="text-center text-xs text-slate-400 py-6">還沒有任何記錄，快從上方新增第一筆吧！</p>'; return; }
+      list.innerHTML=expenses.slice().sort((a,b)=>b.ts-a.ts).map(e=>{ const c=CATS[e.cat]||CATS.other; const p=PAYERS[e.payer]||PAYERS.hong;
+        return `<div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 hover:bg-slate-50">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center text-base shrink-0" style="background:${c.color}1a;">${c.emoji}</div>
+            <div class="min-w-0"><p class="text-sm font-semibold text-slate-700 truncate">${e.note?escapeHtml(e.note):c.label}</p>
+            <p class="text-[10px] text-slate-400">${c.label} · ${e.day} · <span style="color:${p.color}">${p.label}付</span>${e.shared?' · 均分':' · 個人'}</p></div>
+          </div>
+          <div class="flex items-center space-x-2 shrink-0 pl-2">
+            <div class="text-right"><p class="text-sm font-bold text-slate-800">€${fmt2(e.amount)}</p><p class="text-[10px] text-emerald-600">NT$${fmt(e.amount*rate)}</p></div>
+            <button onclick="deleteExpense(${e.id})" class="text-slate-300 hover:text-rose-500 p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+          </div></div>`; }).join('');
+    }
+    function escapeHtml(s){ return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    window.onload=function(){
+      store.init(); loadExpenseState(); buildControls(); initPersistChecks(); initInfoFields(); wireDayRoutes();
+      switchTab('before');
+    };
+  </script>
+</body>
+</html>
